@@ -123,6 +123,89 @@
             android:exported="false"
             android:screenOrientation="portrait" />
 
+        <!-- Mes données (M7) -->
+        <activity
+            android:name=".activities.MyDataActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+
+        <!-- Bonus : jeu éducatif (M8) et enquête (M9) -->
+        <activity
+            android:name=".activities.GameActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".activities.QuizActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
+        <activity
+            android:name=".activities.SurveyActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- ===== Bien-être (respiration, relaxation, journal) ===== -->
+        <activity
+            android:name=".activities.WellbeingActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".activities.BreathingActivity"
+            android:exported="false" />
+        <activity
+            android:name=".activities.RelaxationActivity"
+            android:exported="false" />
+
+        <!-- ===== Back-office (étape 9 : B1 comptes et rôles, B2 fiches, B3 sécurité, B4 annuaire, bonus B5 à B7) ===== -->
+        <activity
+            android:name=".backoffice.StaffLoginActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".backoffice.BackofficeHomeActivity"
+            android:exported="false" />
+        <activity
+            android:name=".backoffice.StaffAccountsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".backoffice.KbAdminActivity"
+            android:exported="false" />
+        <activity
+            android:name=".backoffice.KbEditActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".backoffice.KbReviewActivity"
+            android:exported="false" />
+        <activity
+            android:name=".backoffice.SafetyQueueActivity"
+            android:exported="false" />
+        <activity
+            android:name=".backoffice.SafetyEventActivity"
+            android:exported="false" />
+        <activity
+            android:name=".backoffice.DirectoryAdminActivity"
+            android:exported="false" />
+        <activity
+            android:name=".backoffice.OrgEditActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
+            android:name=".backoffice.RequestsAdminActivity"
+            android:exported="false" />
+        <activity
+            android:name=".backoffice.RequestDetailActivity"
+            android:exported="false" />
+        <activity
+            android:name=".backoffice.AccessLogActivity"
+            android:exported="false" />
+        <activity
+            android:name=".backoffice.StatsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".backoffice.DemoDataActivity"
+            android:exported="false" />
+
         <!-- Mémorise la langue choisie (français/arabe) sur Android 12 et moins -->
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

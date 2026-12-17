@@ -157,4 +157,128 @@
         <item>زيارة ميدانية</item>
         <item>تأكيد من شريك</item>
     </string-array>
+
+    <!-- ===== بياناتي (même ordre que AppConstants.RECORD_TYPES) ===== -->
+    <string-array name="record_types">
+        <item>طلب اطّلاع (تصدير)</item>
+        <item>تصحيح</item>
+        <item>طلب حذف</item>
+        <item>سحب موافقة</item>
+        <item>حادث أو تسرّب بيانات</item>
+    </string-array>
+
+    <!-- ===== اللعبة التعليمية والاستبيان (même ordre que AppConstants) ===== -->
+    <string-array name="unmet_needs">
+        <item>المعلومة</item>
+        <item>الدعم النفسي</item>
+        <item>المساعدة المالية</item>
+        <item>المساعدة القانونية</item>
+        <item>الخصوبة</item>
+        <item>مساعدة عملية (رعاية، نقل…)</item>
+        <item>أخرى</item>
+    </string-array>
+    <string-array name="support_sources">
+        <item>العائلة</item>
+        <item>مريضات أخريات</item>
+        <item>جمعية</item>
+        <item>الطاقم الطبي</item>
+        <item>موارد على الإنترنت</item>
+        <item>شفاء</item>
+    </string-array>
+
+    <!-- ===== واجهة الإدارة (même ordre que AppConstants) ===== -->
+    <string-array name="staff_roles">
+        <item>مسؤول البيانات</item>
+        <item>مراجع سريري</item>
+        <item>مرجع الأمان</item>
+        <item>فريق المحتوى</item>
+        <item>مسؤول</item>
+    </string-array>
+    <string-array name="approval_statuses">
+        <item>مسودة</item>
+        <item>معتمدة سريريًا</item>
+        <item>مسحوبة</item>
+    </string-array>
+    <string-array name="local_applicability">
+        <item>تنطبق</item>
+        <item>تحتاج إلى تكييف</item>
+        <item>لا تنطبق</item>
+    </string-array>
+
+    <!-- ===== Back-office B3 (même ordre que AppConstants) ===== -->
+    <string-array name="trigger_types">
+        <item>كلمة دالّة على الضيق</item>
+        <item>ذكر إيذاء النفس</item>
+        <item>حالة طبية طارئة</item>
+        <item>طلب جرعة دواء</item>
+        <item>طلب تشخيص</item>
+        <item>طلب التحدّث إلى إنسان</item>
+        <item>إشعار من مراجع</item>
+    </string-array>
+    <string-array name="severities">
+        <item>منخفضة</item>
+        <item>متوسطة</item>
+        <item>مرتفعة</item>
+        <item>حرجة</item>
+    </string-array>
+    <string-array name="actions_taken">
+        <item>مشاركة الموارد</item>
+        <item>تواصل بشري</item>
+        <item>توجيه إلى خدمة</item>
+        <item>لا حاجة لإجراء</item>
+    </string-array>
+    <string-array name="event_statuses">
+        <item>مفتوح</item>
+        <item>قيد المعالجة</item>
+        <item>محلول</item>
+        <item>مغلق</item>
+    </string-array>
+    <string-array name="referral_outcomes">
+        <item>تم التواصل</item>
+        <item>توجّهت إلى الخدمة</item>
+        <item>رفضت</item>
+        <item>غير معروفة</item>
+        <item>لا ينطبق</item>
+    </string-array>
+
+    <!-- ===== Back-office B6 (même ordre que AppConstants) ===== -->
+    <string-array name="log_actions">
+        <item>اطّلاع</item>
+        <item>تصدير</item>
+        <item>تعديل</item>
+        <item>حذف</item>
+    </string-array>
+    <string-array name="log_purposes">
+        <item>متابعة أمان</item>
+        <item>مرافقة</item>
+        <item>تحليل</item>
+        <item>صيانة</item>
+        <item>تدقيق</item>
+        <item>أخرى</item>
+    </string-array>
+
+    <!-- ===== Bilans enrichis, bien-être ===== -->
+    <string-array name="moods">
+        <item>سيئة جدًا</item>
+        <item>سيئة</item>
+        <item>متوسطة</item>
+        <item>جيدة</item>
+        <item>جيدة جدًا</item>
+    </string-array>
+    <string-array name="intensities">
+        <item>لا يوجد</item>
+        <item>خفيف</item>
+        <item>متوسط</item>
+        <item>قوي</item>
+    </string-array>
+    <string-array name="relax_steps">
+        <item>اتخذي وضعية مريحة، جالسة أو مستلقية. أغمضي عينيك إن شئتِ.</item>
+        <item>خذي ثلاثة أنفاس بطيئة. دعي الهواء ينزل حتى البطن.</item>
+        <item>ركّزي على جبينك وفكّك. دعيهما يسترخيان.</item>
+        <item>استشعري كتفيك. دعيهما ينزلان بلطف بعيدًا عن الأذنين.</item>
+        <item>فكّري في ذراعيك ويديك. تصبحان ثقيلتين ومسترخيتين.</item>
+        <item>لاحظي تنفّسك في الصدر والبطن دون أن تغيّريه.</item>
+        <item>أرخي ساقيك وقدميك. استشعري ملامسة الأرض أو السرير.</item>
+        <item>مرّي على جسمك كله مرة أخيرة. ابقي هكذا بضع لحظات.</item>
+    </string-array>
 </resources>

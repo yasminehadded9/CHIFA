@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.chifaa.R;
+import com.example.chifaa.utils.BottomNav;
 import com.example.chifaa.adapters.OrgAdapter;
 import com.example.chifaa.database.AccountDao;
 import com.example.chifaa.database.DirectoryDao;
@@ -48,6 +49,7 @@ public class DirectoryActivity extends AppCompatActivity implements OrgAdapter.O
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_directory);
+        BottomNav.setup(this, R.id.nav_directory);   // barre du bas
         UiUtils.setupHeader(this, 0, R.string.directory_title, R.string.directory_subtitle);
 
         dao = new DirectoryDao(this);
@@ -146,5 +148,11 @@ public class DirectoryActivity extends AppCompatActivity implements OrgAdapter.O
         Intent intent = new Intent(this, OrgDetailActivity.class);
         intent.putExtra(OrgDetailActivity.EXTRA_ORG_ID, org.orgId);
         startActivity(intent);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        BottomNav.select(this, R.id.nav_directory);
     }
 }

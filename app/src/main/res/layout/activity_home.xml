@@ -1,13 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Tableau de bord de l'utilisatrice connectée. -->
-<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_app"
-    android:fillViewport="true"
+    android:orientation="vertical"
     tools:context=".activities.HomeActivity">
+
+<androidx.core.widget.NestedScrollView
+    android:layout_width="match_parent"
+    android:layout_height="0dp"
+    android:layout_weight="1"
+    android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -68,6 +74,18 @@
                             tools:text="Bonjour Amira" />
                     </LinearLayout>
 
+                    <!-- Déconnexion directement depuis l'accueil -->
+                    <ImageButton
+                        android:layout_width="@dimen/touch_min"
+                        android:layout_height="@dimen/touch_min"
+                        android:layout_marginEnd="6dp"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/home_logout"
+                        android:onClick="seDeconnecter"
+                        android:src="@drawable/ic_logout"
+                        android:tooltipText="@string/home_logout"
+                        app:tint="@color/white" />
+
                     <!-- Avatar : initiale du surnom, ouvre le profil -->
                     <FrameLayout
                         android:id="@+id/avatar"
@@ -107,6 +125,17 @@
                     android:text="@string/dash_subtitle"
                     android:textColor="@color/text_on_brand_soft"
                     android:textSize="15sp" />
+
+                <!-- « Besoin d'aide ? » toujours visible -->
+                <com.google.android.material.button.MaterialButton
+                    style="@style/Widget.Chifaa.Button.Help"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/space_s"
+                    android:onClick="ouvrirAide"
+                    android:text="@string/help_button"
+                    app:backgroundTint="@color/white"
+                    app:iconTint="@color/brand_raspberry" />
             </LinearLayout>
         </FrameLayout>
 
@@ -147,6 +176,135 @@
                     android:textColor="@color/text_primary"
                     android:textStyle="bold" />
             </LinearLayout>
+
+            <!-- ===================== CARTE « AUJOURD'HUI » ===================== -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardToday"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                app:cardBackgroundColor="@color/surface"
+                app:cardCornerRadius="24dp"
+                app:cardElevation="2dp"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_m">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/today_title"
+                        android:textAppearance="@style/TextAppearance.Chifaa.Title" />
+
+                    <!-- Bilan du jour (Espace santé) -->
+                    <LinearLayout
+                        android:id="@+id/rowCheckin"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:id="@+id/ivTodayCheckin"
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_heart"
+                            app:tint="@color/brand_raspberry" />
+
+                        <TextView
+                            android:id="@+id/tvTodayCheckin"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"
+                            tools:text="Bilan du jour : pas encore fait" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnTodayCheckin"
+                            style="@style/Widget.Chifaa.Button.Text"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:onClick="faireBilan"
+                            android:text="@string/today_checkin_do" />
+                    </LinearLayout>
+
+                    <!-- Prochain rendez-vous (Espace santé) -->
+                    <LinearLayout
+                        android:id="@+id/rowAppointment"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_event"
+                            app:tint="@color/brand_plum" />
+
+                        <TextView
+                            android:id="@+id/tvTodayAppointment"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:background="?attr/selectableItemBackground"
+                            android:onClick="gererRendezVous"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"
+                            tools:text="Prochain rendez-vous : jeu. 3 déc. · 10:30 · Oncologie" />
+
+                        <com.google.android.material.button.MaterialButton
+                            style="@style/Widget.Chifaa.Button.Text"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:onClick="ajouterRendezVous"
+                            android:text="@string/today_appointment_add" />
+                    </LinearLayout>
+
+                    <!-- Bien-être : toujours proposé -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_air"
+                            app:tint="@color/brand_teal" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:text="@string/today_breathe"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            style="@style/Widget.Chifaa.Button.Text"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:onClick="ouvrirRespiration"
+                            android:text="@string/today_breathe_go" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
 
             <!-- ===================== CARTE COMPAGNON (action principale) ===================== -->
             <com.google.android.material.card.MaterialCardView
@@ -266,3 +424,6 @@
         </LinearLayout>
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>
+
+    <include layout="@layout/layout_bottom_nav" />
+</LinearLayout>

@@ -2,7 +2,7 @@ package com.example.chifaa.activities;
 
 import android.os.Bundle;
 import android.view.View;
-import android.widget.CompoundButton;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -16,8 +16,8 @@ import com.example.chifaa.utils.LabelUtils;
 import com.example.chifaa.utils.SessionManager;
 import com.example.chifaa.utils.UiUtils;
 import com.example.chifaa.utils.ValidationUtils;
-import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
+import com.example.chifaa.utils.MoodPicker;
+import com.google.android.material.button.MaterialButtonToggleGroup;
 import com.google.android.material.datepicker.CalendarConstraints;
 import com.google.android.material.datepicker.DateValidatorPointBackward;
 import com.google.android.material.datepicker.MaterialDatePicker;
@@ -30,14 +30,17 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 
 /**
- * Nouveau bilan (M3) : date + effets secondaires ressentis.
- * Contrôles : date obligatoire, ni future ni de plus d'un an, un seul bilan par date,
- * au moins un effet coché OU "Aucun effet ressenti" (choix exclusif).
+ * Nouveau bilan (M3, enrichi en v5) : date, humeur du jour, intensité de chaque effet.
+ * Contrôles : date obligatoire, ni future ni de plus d'un an, un seul bilan par date ;
+ * humeur obligatoire (1 à 5) ; chaque effet a une intensité de 0 (aucun, par défaut) à 3 (fort).
+ * Tous les effets à « Aucun » = « aucun effet ressenti ».
  */
 public class CheckinActivity extends AppCompatActivity {
 
@@ -46,9 +49,12 @@ public class CheckinActivity extends AppCompatActivity {
 
     private TextInputLayout tilDate;
     private TextInputEditText etDate;
-    private ChipGroup chipsEffects;
-    private Chip chipNoEffect;
-    private TextView tvEffectsError;
+    private LinearLayout effectsContainer;
+    private TextView tvMoodError;
+    private MoodPicker moodPicker;
+    /** Groupe de boutons 0–3 de chaque effet, dans l'ordre de AppConstants.SIDE_EFFECTS. */
+    private final List<MaterialButtonToggleGroup> intensityGroups = new ArrayList<>();
+    private static final int[] INTENSITY_BUTTONS = {R.id.btnI0, R.id.btnI1, R.id.btnI2, R.id.btnI3};
 
     /** Date choisie au format ISO "YYYY-MM-DD" (null = pas encore choisie). */
     private String selectedDate;
@@ -68,46 +74,42 @@ public class CheckinActivity extends AppCompatActivity {
 
         tilDate = findViewById(R.id.tilDate);
         etDate = findViewById(R.id.etDate);
-        chipsEffects = findViewById(R.id.chipsEffects);
-        chipNoEffect = findViewById(R.id.chipNoEffect);
-        tvEffectsError = findViewById(R.id.tvEffectsError);
+        effectsContainer = findViewById(R.id.effectsContainer);
+        tvMoodError = findViewById(R.id.tvMoodError);
 
         // Date du jour proposée par défaut
         definirDate(DateUtils.todayUtc());
 
-        creerPucesEffets();
-        chipNoEffect.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-            @Override
-            public void onCheckedChanged(CompoundButton button, boolean checked) {
-                if (checked) {
-                    tvEffectsError.setVisibility(View.GONE);
-                    // "Aucun effet" décoche tous les effets
-                    for (int i = 0; i < chipsEffects.getChildCount(); i++) {
-                        ((Chip) chipsEffects.getChildAt(i)).setChecked(false);
-                    }
-                }
-            }
-        });
+        moodPicker = new MoodPicker(findViewById(R.id.moodRow));
+        moodPicker.setListener(mood -> tvMoodError.setVisibility(View.GONE));
+        creerLignesEffets();
     }
 
-    private void creerPucesEffets() {
+    /** Une ligne par effet : libellé + 4 boutons (Aucun, Léger, Modéré, Fort). */
+    private void creerLignesEffets() {
         String[] labels = getResources().getStringArray(R.array.side_effects);
         for (int i = 0; i < labels.length; i++) {
-            Chip chip = (Chip) getLayoutInflater().inflate(R.layout.item_filter_chip, chipsEffects, false);
-            chip.setId(View.generateViewId());
-            chip.setText(labels[i]);
-            chip.setTag(AppConstants.SIDE_EFFECTS[i]); // code stocké en base
-            chip.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
-                @Override
-                public void onCheckedChanged(CompoundButton button, boolean checked) {
-                    if (checked) {
-                        tvEffectsError.setVisibility(View.GONE);
-                        chipNoEffect.setChecked(false); // un effet coché annule "aucun effet"
-                    }
-                }
-            });
-            chipsEffects.addView(chip);
+            View row = getLayoutInflater().inflate(R.layout.item_effect_intensity, effectsContainer, false);
+            ((TextView) row.findViewById(R.id.tvEffect)).setText(labels[i]);
+            MaterialButtonToggleGroup group = row.findViewById(R.id.toggleIntensity);
+            // Les boutons de chaque ligne doivent avoir des identifiants uniques
+            for (int level = 0; level < 4; level++) {
+                View b = row.findViewById(INTENSITY_BUTTONS[level]);
+                b.setId(View.generateViewId());
+                b.setTag(level);
+                b.setContentDescription(labels[i] + " : " + ((TextView) b).getText());
+            }
+            group.check(group.getChildAt(0).getId());   // « Aucun » par défaut
+            intensityGroups.add(group);
+            effectsContainer.addView(row);
         }
+    }
+
+    /** Intensité choisie pour la ligne i (0 à 3). */
+    private int intensite(int i) {
+        MaterialButtonToggleGroup group = intensityGroups.get(i);
+        View checked = group.findViewById(group.getCheckedButtonId());
+        return checked == null ? 0 : (Integer) checked.getTag();
     }
 
     // ===================================================================== Date
@@ -168,23 +170,23 @@ public class CheckinActivity extends AppCompatActivity {
             valid = false;
         }
 
-        // 2. Effets
-        List<String> effects = new ArrayList<>();
-        for (int i = 0; i < chipsEffects.getChildCount(); i++) {
-            Chip chip = (Chip) chipsEffects.getChildAt(i);
-            if (chip.isChecked()) effects.add((String) chip.getTag());
-        }
-        if (effects.isEmpty() && !chipNoEffect.isChecked()) {
-            tvEffectsError.setText(R.string.error_effects_required);
-            tvEffectsError.setVisibility(View.VISIBLE);
-            if (valid) UiUtils.shake(chipsEffects);
+        // 2. Humeur (obligatoire)
+        int mood = moodPicker.get();
+        if (!ValidationUtils.isValidMood(mood)) {
+            tvMoodError.setVisibility(View.VISIBLE);
+            if (valid) UiUtils.shake(findViewById(R.id.moodRow));
             valid = false;
         }
 
         if (!valid) return;
 
-        // 3. Enregistrement (liste vide = "aucun effet ressenti")
-        dao.addCheckin(userPid, selectedDate, effects);
+        // 3. Effets : seules les intensités 1 à 3 sont enregistrées (carte vide = aucun effet)
+        Map<String, Integer> intensities = new LinkedHashMap<>();
+        for (int i = 0; i < intensityGroups.size(); i++) {
+            int level = intensite(i);
+            if (level > 0) intensities.put(AppConstants.SIDE_EFFECTS[i], level);
+        }
+        dao.addCheckin(userPid, selectedDate, intensities, mood);
         Toast.makeText(this, R.string.checkin_saved, Toast.LENGTH_SHORT).show();
         finish();
     }

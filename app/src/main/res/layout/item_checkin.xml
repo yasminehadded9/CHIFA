@@ -47,4 +47,15 @@
             android:textAppearance="@style/TextAppearance.Chifaa.Caption"
             tools:text="Fatigue · Nausées · Anxiété" />
     </LinearLayout>
+
+    <!-- Humeur du jour (bilans v5) -->
+    <ImageView
+        android:id="@+id/ivMood"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_marginStart="8dp"
+        android:importantForAccessibility="yes"
+        android:visibility="gone"
+        tools:src="@drawable/ic_mood_4"
+        tools:visibility="visible" />
 </LinearLayout>

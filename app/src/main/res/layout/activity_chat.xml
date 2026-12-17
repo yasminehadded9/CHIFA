@@ -67,6 +67,13 @@
                 android:textSize="12sp" />
         </LinearLayout>
 
+        <com.google.android.material.button.MaterialButton
+            style="@style/Widget.Chifaa.Button.Help"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:onClick="ouvrirAide"
+            android:text="@string/help_short" />
+
         <ImageButton
             android:layout_width="@dimen/touch_min"
             android:layout_height="@dimen/touch_min"
@@ -193,4 +200,6 @@
             app:fabSize="mini"
             app:tint="@color/white" />
     </LinearLayout>
+
+    <include layout="@layout/layout_bottom_nav" />
 </LinearLayout>

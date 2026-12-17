@@ -3,7 +3,8 @@ package com.example.chifaa.database;
 import com.example.chifaa.utils.AppConstants;
 
 /**
- * Schéma SQLite de CHIFAA : 16 tables principales + 5 tables d'association = 21 tables.
+ * Schéma SQLite de CHIFAA : 16 tables principales + 5 tables d'association = 21 tables du catalogue,
+ * + 2 tables d'extension (v5 : appointments, journal_entries).
  *
  * Adaptation du modèle PostgreSQL du cahier des charges à SQLite :
  *  - UUID          -> TEXT (36 caractères, généré en Java avec UUID.randomUUID())
@@ -29,6 +30,9 @@ public final class DbSchema {
     public static final String T_HEALTH_TREATMENTS = "health_profile_treatments";
     public static final String T_HEALTH_CHECKINS = "health_checkins";
     public static final String T_CHECKIN_SIDE_EFFECTS = "checkin_side_effects";
+    /** Extensions (version 5 de la base) : hors catalogue, documentées comme telles. */
+    public static final String T_APPOINTMENTS = "appointments";
+    public static final String T_JOURNAL = "journal_entries";
     public static final String T_CHAT_SESSIONS = "chat_sessions";
     public static final String T_MESSAGES = "messages";
     public static final String T_SAFETY_EVENTS = "safety_events";
@@ -121,15 +125,51 @@ public final class DbSchema {
             + "PRIMARY KEY (user_pid, treatment_type))";
 
     // ============================================================ 5. Bilans
+    /** v5 : humeur du jour, de 1 (très mal) à 5 (très bien) ; facultative pour les anciens bilans. */
+    static final String MOOD_COLUMN = "mood INTEGER CHECK (mood IS NULL OR mood BETWEEN 1 AND 5)";
+    /** v5 : intensité d'un effet, 1 léger, 2 modéré, 3 fort (0 = absent = pas de ligne). */
+    static final String INTENSITY_COLUMN = "intensity INTEGER CHECK (intensity IS NULL OR intensity BETWEEN 1 AND 3)";
+
     static final String CREATE_HEALTH_CHECKINS = "CREATE TABLE " + T_HEALTH_CHECKINS + " ("
             + "checkin_id TEXT PRIMARY KEY NOT NULL, "
             + "user_pid TEXT NOT NULL REFERENCES " + T_USERS + "(user_pid) ON DELETE CASCADE, "
-            + "checkin_date TEXT NOT NULL)";
+            + "checkin_date TEXT NOT NULL, "
+            + MOOD_COLUMN + ")";
 
     static final String CREATE_CHECKIN_SIDE_EFFECTS = "CREATE TABLE " + T_CHECKIN_SIDE_EFFECTS + " ("
             + "checkin_id TEXT NOT NULL REFERENCES " + T_HEALTH_CHECKINS + "(checkin_id) ON DELETE CASCADE, "
             + "side_effect TEXT NOT NULL CHECK (side_effect IN " + in(AppConstants.SIDE_EFFECTS) + "), "
+            + INTENSITY_COLUMN + ", "
             + "PRIMARY KEY (checkin_id, side_effect))";
+
+    // ============================================================ Extensions v5
+    /** Rendez-vous saisis par l'utilisatrice (carte « Aujourd'hui »). Heure locale "yyyy-MM-ddTHH:mm". */
+    static final String CREATE_APPOINTMENTS = "CREATE TABLE " + T_APPOINTMENTS + " ("
+            + "appointment_id TEXT PRIMARY KEY NOT NULL, "
+            + "user_pid TEXT NOT NULL REFERENCES " + T_USERS + "(user_pid) ON DELETE CASCADE, "
+            + "appointment_at TEXT NOT NULL CHECK (appointment_at GLOB "
+            + "'[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]'), "
+            + "label TEXT CHECK (label IS NULL OR length(label) <= 60), "
+            + "created_at TEXT NOT NULL)";
+
+    /** Journal de bien-être : le texte est CHIFFRÉ (AES-GCM), comme le téléphone. */
+    static final String CREATE_JOURNAL = "CREATE TABLE " + T_JOURNAL + " ("
+            + "entry_id TEXT PRIMARY KEY NOT NULL, "
+            + "user_pid TEXT NOT NULL REFERENCES " + T_USERS + "(user_pid) ON DELETE CASCADE, "
+            + "entry_date TEXT NOT NULL, "
+            + "mood INTEGER CHECK (mood IS NULL OR mood BETWEEN 1 AND 5), "
+            + "entry_text_enc BLOB NOT NULL, "
+            + "created_at TEXT NOT NULL)";
+
+    /** Migration v4 -> v5 : on AJOUTE (aucune donnée perdue). */
+    public static final String[] MIGRATION_V5 = {
+            "ALTER TABLE " + T_HEALTH_CHECKINS + " ADD COLUMN " + MOOD_COLUMN,
+            "ALTER TABLE " + T_CHECKIN_SIDE_EFFECTS + " ADD COLUMN " + INTENSITY_COLUMN,
+            CREATE_APPOINTMENTS,
+            CREATE_JOURNAL,
+            "CREATE INDEX idx_appointments_user ON " + T_APPOINTMENTS + "(user_pid, appointment_at)",
+            "CREATE INDEX idx_journal_user ON " + T_JOURNAL + "(user_pid, entry_date)"
+    };
 
     // ============================================================ 6. Conversations
     static final String CREATE_CHAT_SESSIONS = "CREATE TABLE " + T_CHAT_SESSIONS + " ("
@@ -307,7 +347,9 @@ public final class DbSchema {
             "CREATE INDEX idx_kb_topic_lang ON " + T_KB_ITEMS + "(topic, language, approval_status)",
             "CREATE INDEX idx_org_search ON " + T_ORGANISATIONS + "(governorate, service_type)",
             "CREATE INDEX idx_safety_status ON " + T_SAFETY_EVENTS + "(event_status, severity)",
-            "CREATE INDEX idx_attempts_user ON " + T_GAME_ATTEMPTS + "(user_pid, module_id)"
+            "CREATE INDEX idx_attempts_user ON " + T_GAME_ATTEMPTS + "(user_pid, module_id)",
+            "CREATE INDEX idx_appointments_user ON " + T_APPOINTMENTS + "(user_pid, appointment_at)",
+            "CREATE INDEX idx_journal_user ON " + T_JOURNAL + "(user_pid, entry_date)"
     };
 
     // ============================================================ Ordre de création
@@ -321,7 +363,8 @@ public final class DbSchema {
             CREATE_CHAT_SESSIONS, CREATE_MESSAGES, CREATE_SAFETY_EVENTS,
             CREATE_GAME_MODULES, CREATE_GAME_ATTEMPTS,
             CREATE_SURVEY_RESPONSES, CREATE_SURVEY_UNMET_NEEDS, CREATE_SURVEY_SUPPORT_SOURCES,
-            CREATE_DATA_REQUESTS, CREATE_ACCESS_LOG
+            CREATE_DATA_REQUESTS, CREATE_ACCESS_LOG,
+            CREATE_APPOINTMENTS, CREATE_JOURNAL
     };
 
     public static final String[] CREATE_TRIGGERS = {
@@ -330,6 +373,7 @@ public final class DbSchema {
 
     /** Tables enfants d'abord : utilisé par onUpgrade() pour tout supprimer proprement. */
     public static final String[] DROP_ORDER = {
+            T_JOURNAL, T_APPOINTMENTS,
             T_ACCESS_LOG, T_DATA_REQUESTS,
             T_SURVEY_SUPPORT_SOURCES, T_SURVEY_UNMET_NEEDS, T_SURVEY_RESPONSES,
             T_GAME_ATTEMPTS, T_GAME_MODULES,

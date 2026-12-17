@@ -157,4 +157,6 @@
                 android:text="@string/directory_show_all" />
         </LinearLayout>
     </FrameLayout>
+
+    <include layout="@layout/layout_bottom_nav" />
 </LinearLayout>

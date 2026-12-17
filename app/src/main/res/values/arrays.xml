@@ -165,4 +165,128 @@
         <item>visite sur place</item>
         <item>confirmation d\'un partenaire</item>
     </string-array>
+
+    <!-- ===== Mes données (M7) (même ordre que AppConstants.RECORD_TYPES) ===== -->
+    <string-array name="record_types">
+        <item>Demande d\'accès (export)</item>
+        <item>Rectification</item>
+        <item>Demande de suppression</item>
+        <item>Retrait de consentement</item>
+        <item>Incident ou fuite de données</item>
+    </string-array>
+
+    <!-- ===== Jeu éducatif (M8) et enquête (M9) (même ordre que AppConstants) ===== -->
+    <string-array name="unmet_needs">
+        <item>Information</item>
+        <item>Soutien émotionnel</item>
+        <item>Aide financière</item>
+        <item>Aide juridique</item>
+        <item>Fertilité</item>
+        <item>Aide pratique (garde, transport…)</item>
+        <item>Autre</item>
+    </string-array>
+    <string-array name="support_sources">
+        <item>Famille</item>
+        <item>Autres patientes</item>
+        <item>Association</item>
+        <item>Soignants</item>
+        <item>Ressources en ligne</item>
+        <item>CHIFAA</item>
+    </string-array>
+
+    <!-- ===== Back-office B1/B2 (même ordre que AppConstants) ===== -->
+    <string-array name="staff_roles">
+        <item>Responsable des données</item>
+        <item>Relecteur clinique</item>
+        <item>Référent sécurité</item>
+        <item>Équipe contenu</item>
+        <item>Administrateur</item>
+    </string-array>
+    <string-array name="approval_statuses">
+        <item>Brouillon</item>
+        <item>Approuvée cliniquement</item>
+        <item>Retirée</item>
+    </string-array>
+    <string-array name="local_applicability">
+        <item>S\'applique</item>
+        <item>À adapter</item>
+        <item>Ne s\'applique pas</item>
+    </string-array>
+
+    <!-- ===== Back-office B3 (même ordre que AppConstants) ===== -->
+    <string-array name="trigger_types">
+        <item>Mot-clé de détresse</item>
+        <item>Mention d\'automutilation</item>
+        <item>Urgence médicale</item>
+        <item>Demande de posologie</item>
+        <item>Demande de diagnostic</item>
+        <item>Demande d\'un humain</item>
+        <item>Signalement d\'un relecteur</item>
+    </string-array>
+    <string-array name="severities">
+        <item>Faible</item>
+        <item>Moyenne</item>
+        <item>Élevée</item>
+        <item>Critique</item>
+    </string-array>
+    <string-array name="actions_taken">
+        <item>Ressources partagées</item>
+        <item>Contact humain</item>
+        <item>Orientation vers un service</item>
+        <item>Aucune action nécessaire</item>
+    </string-array>
+    <string-array name="event_statuses">
+        <item>Ouverte</item>
+        <item>En cours</item>
+        <item>Résolue</item>
+        <item>Close</item>
+    </string-array>
+    <string-array name="referral_outcomes">
+        <item>Contactée</item>
+        <item>S\'est rendue au service</item>
+        <item>A refusé</item>
+        <item>Inconnue</item>
+        <item>Sans objet</item>
+    </string-array>
+
+    <!-- ===== Back-office B6 (même ordre que AppConstants) ===== -->
+    <string-array name="log_actions">
+        <item>Consultation</item>
+        <item>Export</item>
+        <item>Modification</item>
+        <item>Suppression</item>
+    </string-array>
+    <string-array name="log_purposes">
+        <item>Suivi de sécurité</item>
+        <item>Accompagnement</item>
+        <item>Analyse</item>
+        <item>Maintenance</item>
+        <item>Audit</item>
+        <item>Autre</item>
+    </string-array>
+
+    <!-- ===== Bilans enrichis, bien-être ===== -->
+    <string-array name="moods">
+        <item>Très mal</item>
+        <item>Mal</item>
+        <item>Moyen</item>
+        <item>Bien</item>
+        <item>Très bien</item>
+    </string-array>
+    <string-array name="intensities">
+        <item>Aucun</item>
+        <item>Léger</item>
+        <item>Modéré</item>
+        <item>Fort</item>
+    </string-array>
+    <string-array name="relax_steps">
+        <item>Installez-vous confortablement, assise ou allongée. Fermez les yeux si vous le souhaitez.</item>
+        <item>Prenez trois respirations lentes. Laissez l\'air descendre jusqu\'au ventre.</item>
+        <item>Portez votre attention sur votre front et votre mâchoire. Laissez-les se relâcher.</item>
+        <item>Sentez vos épaules. Laissez-les descendre doucement, loin des oreilles.</item>
+        <item>Pensez à vos bras et à vos mains. Ils deviennent lourds et détendus.</item>
+        <item>Observez votre respiration dans la poitrine et le ventre, sans la changer.</item>
+        <item>Relâchez vos jambes et vos pieds. Sentez le contact avec le sol ou le lit.</item>
+        <item>Parcourez tout votre corps une dernière fois. Restez simplement là, quelques instants.</item>
+    </string-array>
 </resources>

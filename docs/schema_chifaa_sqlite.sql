@@ -1,4 +1,6 @@
--- Schéma SQLite CHIFAA (généré depuis DbSchema.java) : 21 tables, 3 déclencheurs, 8 index
+-- Schéma SQLite CHIFAA, version 5 (généré depuis DbSchema.java) : 23 tables, 3 déclencheurs, 10 index
+-- 21 tables du catalogue + 2 tables d'extension (appointments, journal_entries).
+-- Colonnes ajoutées en v5 (extensions) : health_checkins.mood, checkin_side_effects.intensity.
 -- PRAGMA foreign_keys = ON est activé par DatabaseHelper.onConfigure()
 
 CREATE TABLE users (
@@ -56,12 +58,14 @@ CREATE TABLE health_profile_treatments (
 CREATE TABLE health_checkins (
     checkin_id TEXT PRIMARY KEY NOT NULL,
     user_pid TEXT NOT NULL REFERENCES users(user_pid) ON DELETE CASCADE,
-    checkin_date TEXT NOT NULL
+    checkin_date TEXT NOT NULL,
+    mood INTEGER CHECK (mood IS NULL OR mood BETWEEN 1 AND 5)
 );
 
 CREATE TABLE checkin_side_effects (
     checkin_id TEXT NOT NULL REFERENCES health_checkins(checkin_id) ON DELETE CASCADE,
     side_effect TEXT NOT NULL CHECK (side_effect IN ('Fatigue', 'Nausea', 'Pain', 'Hair loss', 'Lymphedema', 'Hot flashes', 'Sleep problems', 'Anxiety', 'Low mood', 'Skin changes', 'Neuropathy')),
+    intensity INTEGER CHECK (intensity IS NULL OR intensity BETWEEN 1 AND 3),
     PRIMARY KEY (checkin_id, side_effect)
 );
 
@@ -82,7 +86,7 @@ CREATE TABLE kb_items (
     title TEXT NOT NULL CHECK (length(title) BETWEEN 1 AND 200),
     topic TEXT NOT NULL,
     content_text TEXT NOT NULL,
-    language TEXT NOT NULL CHECK (language IN ('Darija', 'French', 'MSA')),
+    language TEXT NOT NULL CHECK (language IN ('French', 'MSA', 'Darija')),
     source_type TEXT NOT NULL CHECK (source_type IN ('Clinical guideline', 'Peer-reviewed article', 'Institutional website', 'Expert consensus', 'Patient association')),
     source_reference TEXT NOT NULL,
     evidence_level TEXT CHECK (evidence_level IN ('High', 'Moderate', 'Low', 'Expert opinion')),
@@ -110,7 +114,7 @@ CREATE TABLE organisations (
 
 CREATE TABLE organisation_languages (
     org_id TEXT NOT NULL REFERENCES organisations(org_id) ON DELETE CASCADE,
-    language TEXT NOT NULL CHECK (language IN ('Darija', 'French', 'MSA')),
+    language TEXT NOT NULL CHECK (language IN ('French', 'MSA', 'Darija')),
     PRIMARY KEY (org_id, language)
 );
 
@@ -222,24 +226,33 @@ CREATE TABLE access_log (
     accessed_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
 );
 
+CREATE TABLE appointments (
+    appointment_id TEXT PRIMARY KEY NOT NULL,
+    user_pid TEXT NOT NULL REFERENCES users(user_pid) ON DELETE CASCADE,
+    appointment_at TEXT NOT NULL CHECK (appointment_at GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]'),
+    label TEXT CHECK (label IS NULL OR length(label) <= 60),
+    created_at TEXT NOT NULL
+);
+
+CREATE TABLE journal_entries (
+    entry_id TEXT PRIMARY KEY NOT NULL,
+    user_pid TEXT NOT NULL REFERENCES users(user_pid) ON DELETE CASCADE,
+    entry_date TEXT NOT NULL,
+    mood INTEGER CHECK (mood IS NULL OR mood BETWEEN 1 AND 5),
+    entry_text_enc BLOB NOT NULL,
+    created_at TEXT NOT NULL
+);
+
 CREATE TRIGGER trg_access_log_no_update BEFORE UPDATE ON access_log BEGIN SELECT RAISE(ABORT, 'access_log est en ajout seul'); END;
-
 CREATE TRIGGER trg_access_log_no_delete BEFORE DELETE ON access_log BEGIN SELECT RAISE(ABORT, 'access_log est en ajout seul'); END;
-
 CREATE TRIGGER trg_staff_no_delete BEFORE DELETE ON staff BEGIN SELECT RAISE(ABORT, 'Un compte du personnel se désactive, il ne se supprime pas'); END;
-
 CREATE INDEX idx_consents_user ON consents(user_pid, consent_purpose);
-
 CREATE INDEX idx_checkins_user ON health_checkins(user_pid, checkin_date);
-
 CREATE INDEX idx_sessions_user ON chat_sessions(user_pid);
-
 CREATE INDEX idx_messages_session ON messages(session_id, message_timestamp);
-
 CREATE INDEX idx_kb_topic_lang ON kb_items(topic, language, approval_status);
-
 CREATE INDEX idx_org_search ON organisations(governorate, service_type);
-
 CREATE INDEX idx_safety_status ON safety_events(event_status, severity);
-
 CREATE INDEX idx_attempts_user ON game_attempts(user_pid, module_id);
+CREATE INDEX idx_appointments_user ON appointments(user_pid, appointment_at);
+CREATE INDEX idx_journal_user ON journal_entries(user_pid, entry_date);

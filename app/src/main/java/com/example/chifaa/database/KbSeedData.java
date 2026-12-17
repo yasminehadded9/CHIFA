@@ -19,6 +19,9 @@ public final class KbSeedData {
     private KbSeedData() { }
 
     public static final String REVIEWER = "CR-01";
+    /** Relecteur clinique créé au premier lancement (il signe les fiches de démonstration).
+     *  Mot de passe aléatoire : l'administrateur lui en donne un dans « Comptes de l'équipe ». */
+    public static final String REVIEWER_LOGIN = "clinicien.demo";
     public static final String SOURCE_REF = "Document fictif de démonstration – projet CHIFAA (2026)";
 
     private static final String OK = "Clinically approved";

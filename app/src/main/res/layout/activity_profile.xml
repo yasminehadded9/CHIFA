@@ -373,4 +373,6 @@
                 app:strokeColor="@color/state_error" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
+
+    <include layout="@layout/layout_bottom_nav" />
 </LinearLayout>

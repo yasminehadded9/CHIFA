@@ -75,5 +75,21 @@ public class ResourceConsistencyTest {
         check("service_types", AppConstants.SERVICE_TYPES, 0);
         check("costs", AppConstants.COSTS, 0);
         check("verification_methods", AppConstants.VERIFICATION_METHODS, 0);
+        check("record_types", AppConstants.RECORD_TYPES, 0);
+        check("unmet_needs", AppConstants.UNMET_NEEDS, 0);
+        check("support_sources", AppConstants.SUPPORT_SOURCES, 0);
+        check("staff_roles", AppConstants.STAFF_ROLES, 0);
+        check("approval_statuses", AppConstants.APPROVAL_STATUSES, 0);
+        check("local_applicability", AppConstants.LOCAL_APPLICABILITY, 0);
+        check("trigger_types", AppConstants.TRIGGER_TYPES, 0);
+        check("severities", AppConstants.SEVERITIES, 0);
+        check("actions_taken", AppConstants.ACTIONS_TAKEN, 0);
+        check("event_statuses", AppConstants.EVENT_STATUSES, 0);
+        check("referral_outcomes", AppConstants.REFERRAL_OUTCOMES, 0);
+        check("log_actions", AppConstants.LOG_ACTIONS, 0);
+        check("log_purposes", AppConstants.LOG_PURPOSES, 0);
+        // v5 : 5 humeurs (1..5) et 4 niveaux d'intensité (0..3)
+        check("moods", new String[]{"1", "2", "3", "4", "5"}, 0);
+        check("intensities", new String[]{"0", "1", "2", "3"}, 0);
     }
 }

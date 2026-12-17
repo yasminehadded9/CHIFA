@@ -4,6 +4,7 @@ import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -14,6 +15,8 @@ import com.example.chifaa.R;
 import com.example.chifaa.models.Checkin;
 import com.example.chifaa.utils.AppConstants;
 import com.example.chifaa.utils.LabelUtils;
+import com.example.chifaa.utils.MoodPicker;
+import com.example.chifaa.utils.ValidationUtils;
 
 import java.util.List;
 
@@ -54,13 +57,29 @@ public class CheckinAdapter extends RecyclerView.Adapter<CheckinAdapter.Holder> 
             h.tvCount.setTextColor(ContextCompat.getColor(ctx, R.color.brand_teal));
         } else {
             StringBuilder sb = new StringBuilder();
+            String[] levels = ctx.getResources().getStringArray(R.array.intensities);
             for (String effect : checkin.sideEffects) {
                 if (sb.length() > 0) sb.append(" · ");
                 sb.append(LabelUtils.label(ctx, R.array.side_effects, AppConstants.SIDE_EFFECTS, effect));
+                // Intensité (bilans v5) : « Fatigue (fort) »
+                if (checkin.intensities.containsKey(effect)) {
+                    sb.append(" (").append(levels[checkin.intensityOf(effect)].toLowerCase(java.util.Locale.ROOT)).append(")");
+                }
             }
             h.tvEffects.setText(sb.toString());
             h.tvCount.setBackgroundTintList(ContextCompat.getColorStateList(ctx, R.color.brand_rose_soft));
             h.tvCount.setTextColor(ContextCompat.getColor(ctx, R.color.brand_raspberry));
+        }
+
+        // Humeur : visage coloré (absente pour les bilans d'avant la v5)
+        if (checkin.mood != null && ValidationUtils.isValidMood(checkin.mood)) {
+            int m = checkin.mood - 1;
+            h.ivMood.setVisibility(View.VISIBLE);
+            h.ivMood.setImageResource(MoodPicker.ICONS[m]);
+            h.ivMood.setImageTintList(ContextCompat.getColorStateList(ctx, MoodPicker.COLORS[m]));
+            h.ivMood.setContentDescription(ctx.getResources().getStringArray(R.array.moods)[m]);
+        } else {
+            h.ivMood.setVisibility(View.GONE);
         }
 
         h.itemView.setOnLongClickListener(new View.OnLongClickListener() {
@@ -79,12 +98,14 @@ public class CheckinAdapter extends RecyclerView.Adapter<CheckinAdapter.Holder> 
 
     static class Holder extends RecyclerView.ViewHolder {
         final TextView tvCount, tvDate, tvEffects;
+        final ImageView ivMood;
 
         Holder(@NonNull View itemView) {
             super(itemView);
             tvCount = itemView.findViewById(R.id.tvCount);
             tvDate = itemView.findViewById(R.id.tvDate);
             tvEffects = itemView.findViewById(R.id.tvEffects);
+            ivMood = itemView.findViewById(R.id.ivMood);
         }
     }
 }

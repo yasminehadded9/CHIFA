@@ -14,6 +14,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.chifaa.R;
+import com.example.chifaa.database.MyDataDao;
+import com.example.chifaa.utils.DoctorSummaryPdf;
+import com.example.chifaa.utils.BottomNav;
 import com.example.chifaa.adapters.CheckinAdapter;
 import com.example.chifaa.database.HealthDao;
 import com.example.chifaa.models.Checkin;
@@ -35,6 +38,10 @@ import java.util.List;
  */
 public class HealthActivity extends AppCompatActivity implements CheckinAdapter.OnCheckinLongClickListener {
 
+    /** Résumé PDF « pour mon médecin » : l'utilisatrice choisit où enregistrer le fichier. */
+    private androidx.activity.result.ActivityResultLauncher<String> pdfLauncher;
+
+
     private static final int CHART_MAX_BARS = 7;
 
     private HealthDao dao;
@@ -44,6 +51,10 @@ public class HealthActivity extends AppCompatActivity implements CheckinAdapter.
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_health);
+        BottomNav.setup(this, R.id.nav_health);   // barre du bas
+        pdfLauncher = registerForActivityResult(
+                new androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/pdf"),
+                this::enregistrerPdf);
         UiUtils.setupHeader(this, 0, R.string.health_title, R.string.health_subtitle);
 
         dao = new HealthDao(this);
@@ -58,6 +69,7 @@ public class HealthActivity extends AppCompatActivity implements CheckinAdapter.
     @Override
     protected void onResume() {
         super.onResume();
+        BottomNav.select(this, R.id.nav_health);
         if (userPid == null || !dao.hasHealthConsent(userPid)) return;
         HealthProfile profile = dao.getProfile(userPid);
         afficherParcours(profile);
@@ -158,7 +170,7 @@ public class HealthActivity extends AppCompatActivity implements CheckinAdapter.
         for (int i = count - 1; i >= 0; i--) {
             Checkin c = checkins.get(i);
             labels.add(LabelUtils.shortDayMonth(c.date));
-            values.add(c.sideEffects.size());
+            values.add(c.totalIntensity());   // v5 : somme des intensités (0 à 33)
         }
         ((SideEffectsChartView) findViewById(R.id.chart)).setData(labels, values);
     }
@@ -215,5 +227,27 @@ public class HealthActivity extends AppCompatActivity implements CheckinAdapter.
         Intent intent = new Intent(this, LibraryActivity.class);
         intent.putExtra(LibraryActivity.EXTRA_TOPIC, AppConstants.TOPIC_FERTILITY);
         startActivity(intent);
+    }
+
+    /** android:onClick « Résumé pour mon médecin (PDF) ». */
+    public void exporterPdf(View v) {
+        String pid = new SessionManager(this).getUserPid();
+        if (pid == null || !new HealthDao(this).hasHealthConsent(pid)) {
+            Toast.makeText(this, R.string.pdf_needs_consent, Toast.LENGTH_LONG).show();
+            return;
+        }
+        pdfLauncher.launch(DoctorSummaryPdf.fileName());
+    }
+
+    private void enregistrerPdf(android.net.Uri uri) {
+        if (uri == null) return;   // annulé
+        String pid = new SessionManager(this).getUserPid();
+        try (java.io.OutputStream out = getContentResolver().openOutputStream(uri)) {
+            DoctorSummaryPdf.write(this, pid, out);
+            new MyDataDao(this).logExport(pid, "PDF (résumé pour le médecin)");
+            Toast.makeText(this, R.string.pdf_saved, Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, R.string.pdf_error, Toast.LENGTH_LONG).show();
+        }
     }
 }

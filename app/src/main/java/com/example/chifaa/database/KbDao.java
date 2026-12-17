@@ -18,11 +18,19 @@ import java.util.List;
  */
 public class KbDao {
 
-    /** Condition SQL de visibilité, réutilisée par toutes les requêtes. */
+    /**
+     * Condition SQL de visibilité, réutilisée par toutes les requêtes :
+     *  - statut "Clinically approved" ;
+     *  - date de nouvelle revue non dépassée ;
+     *  - pas remplacée par une NOUVELLE VERSION DÉJÀ APPROUVÉE
+     *    (tant que la nouvelle version est en brouillon, l'ancienne reste visible).
+     */
     static final String VISIBLE =
             "approval_status = '" + AppConstants.APPROVED + "' "
                     + "AND (expiry_date IS NULL OR expiry_date >= date('now')) "
-                    + "AND superseded_by IS NULL";
+                    + "AND (superseded_by IS NULL OR NOT EXISTS (SELECT 1 FROM " + DbSchema.T_KB_ITEMS
+                    + " nv WHERE nv.content_id = " + DbSchema.T_KB_ITEMS + ".superseded_by "
+                    + "AND nv.approval_status = '" + AppConstants.APPROVED + "'))";
 
     private static final String COLUMNS = "content_id, title, topic, language, content_text, "
             + "source_type, source_reference, evidence_level, review_date, expiry_date, "

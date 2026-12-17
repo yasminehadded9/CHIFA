@@ -3,6 +3,7 @@ package com.example.chifaa.database;
 import android.content.ContentValues;
 import android.database.sqlite.SQLiteDatabase;
 
+import com.example.chifaa.game.GameContent;
 import com.example.chifaa.utils.PasswordUtils;
 
 import java.util.UUID;
@@ -17,12 +18,12 @@ public final class DbSeeder {
 
     /** Version 2 de la base : relecteur clinique de démonstration + fiches de la bibliothèque. */
     public static void seedLibrary(SQLiteDatabase db) {
-        // 1. Relecteur clinique (clé étrangère kb_items.clinical_reviewer).
-        //    Mot de passe aléatoire : compte inutilisable tant que le back-office
-        //    (étape 9) ne l'a pas initialisé. Aucun mot de passe dans le code.
+        // 1. Relecteur clinique CR-01 (clé étrangère kb_items.clinical_reviewer).
+        //    Mot de passe aléatoire : l'administrateur lui attribue un vrai mot de passe
+        //    dans le back-office (« Nouveau mot de passe »). Aucun mot de passe dans le code.
         ContentValues staff = new ContentValues();
         staff.put("staff_id", KbSeedData.REVIEWER);
-        staff.put("login", "clinicien.demo");
+        staff.put("login", KbSeedData.REVIEWER_LOGIN);
         staff.put("password_hash", PasswordUtils.hash(UUID.randomUUID().toString()));
         staff.put("role", "Clinical reviewer");
         db.insertWithOnConflict(DbSchema.T_STAFF, null, staff, SQLiteDatabase.CONFLICT_IGNORE);
@@ -74,6 +75,18 @@ public final class DbSeeder {
                 l.put("language", language.trim());
                 db.insertWithOnConflict(DbSchema.T_ORG_LANGUAGES, null, l, SQLiteDatabase.CONFLICT_IGNORE);
             }
+        }
+    }
+
+    /** Version 4 de la base : modules du jeu éducatif (le contenu des quiz est dans GameContent). */
+    public static void seedGame(SQLiteDatabase db) {
+        for (GameContent.Module m : GameContent.MODULES) {
+            ContentValues v = new ContentValues();
+            v.put("module_id", m.id);
+            v.put("title", m.titleFr);
+            v.put("topic", m.topic);
+            v.put("active", 1);
+            db.insertWithOnConflict(DbSchema.T_GAME_MODULES, null, v, SQLiteDatabase.CONFLICT_IGNORE);
         }
     }
 }

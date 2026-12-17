@@ -14,6 +14,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.chifaa.R;
+import com.example.chifaa.utils.BottomNav;
 import com.example.chifaa.database.AccountDao;
 import com.example.chifaa.models.UserProfile;
 import com.example.chifaa.utils.AppConstants;
@@ -57,6 +58,7 @@ public class ProfileActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_profile);
+        BottomNav.setup(this, R.id.nav_me);   // barre du bas
         UiUtils.setupHeader(this, 0, R.string.profile_screen_title, R.string.profile_screen_subtitle);
 
         dao = new AccountDao(this);
@@ -299,7 +301,7 @@ public class ProfileActivity extends AppCompatActivity {
     // ================================================================ Navigation
 
     public void ouvrirMesDonnees(View v) {
-        Toast.makeText(this, R.string.soon_my_data, Toast.LENGTH_SHORT).show();
+        startActivity(new Intent(this, MyDataActivity.class));
     }
 
     public void seDeconnecter(View v) {
@@ -318,5 +320,11 @@ public class ProfileActivity extends AppCompatActivity {
                     }
                 })
                 .show();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        BottomNav.select(this, R.id.nav_me);
     }
 }

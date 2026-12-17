@@ -2,6 +2,171 @@
 
 Compagnon pour les femmes touchées par le cancer du sein. Projet étudiant : **toutes les données sont fictives**.
 
+## Améliorations : navigation, « Aujourd'hui », bilans enrichis, bien-être, résumé PDF
+
+**Navigation**
+- **Barre du bas** sur les 5 écrans principaux : Accueil, Compagnon, Santé, Annuaire, Moi (`BottomNav`). Un écran déjà ouvert est ramené au premier plan, sans doublon. L'onglet Santé, sans consentement santé, explique pourquoi et propose « Gérer mes consentements » au lieu d'ouvrir l'écran.
+- **« Besoin d'aide ? »** sur tous les écrans de l'utilisatrice connectée : en-tête commun, accueil et compagnon. La feuille d'aide (`HelpSheet`) reprend les ressources de la carte de détresse : services de soutien psychologique, compagnon, respiration. Les numéros restent ceux fournis par l'équipe CHIFAA, rien n'est inventé.
+- La grille d'accueil passe de 7 à 5 tuiles : Bibliothèque, Bien-être, Jeu, Enquête, Mes données. Santé, Annuaire et Profil sont dans la barre.
+
+**Accueil vivant : carte « Aujourd'hui »**
+- Bilan du jour : « pas encore fait » avec un bouton, ou humeur et nombre d'effets s'il est fait.
+- Prochain rendez-vous : ajout (date, heure, intitulé facultatif), suppression en touchant le rendez-vous.
+- « Prendre un moment pour respirer ».
+- Bilan et rendez-vous n'apparaissent qu'avec le consentement santé.
+
+**Bilans enrichis**
+- **Humeur du jour** de 1 à 5 (visages), obligatoire.
+- **Intensité de chaque effet** de 0 à 3 (Aucun, Léger, Modéré, Fort) au lieu de cases à cocher. Tout à « Aucun » = aucun effet ressenti.
+- Le graphique affiche la somme des intensités. L'historique montre « Fatigue (fort) » et le visage de l'humeur. Les bilans d'avant la mise à jour restent lisibles (intensité non précisée).
+
+**Bien-être**
+- **Respiration guidée** : cercle animé, inspirer 4 s, retenir 2 s, expirer 6 s, pendant 1, 3 ou 5 minutes. L'écran reste allumé, et un rappel invite à s'arrêter en cas de vertige.
+- **Relaxation guidée** : 8 étapes de 30 s (balayage du corps), avec pause et étape suivante.
+- **Journal** : humeur facultative et texte de 3 à 1 000 caractères. Le texte est **chiffré** (AES-GCM, Keystore) et visible par l'utilisatrice seule. Il est inclus dans l'export de ses données et supprimé avec le compte.
+
+**Résumé PDF « pour mon médecin »** (Espace santé et Mes données, consentement santé requis)
+- Il couvre les 90 derniers jours : parcours déclaré, humeur moyenne, effets les plus fréquents (jours, intensité moyenne et maximale), liste des bilans et prochains rendez-vous.
+- Il est rédigé dans la langue de l'interface : en arabe, il se lit de droite à gauche. Aucun diagnostic, aucune interprétation.
+- La génération est enregistrée comme demande d'accès en libre-service, comme les exports JSON et CSV.
+
+**Base de données : version 5** (migration sans perte, `DbSchema.MIGRATION_V5`)
+- `health_checkins.mood` (1–5) et `checkin_side_effects.intensity` (1–3) sont ajoutés par `ALTER TABLE … ADD COLUMN`.
+- 2 tables d'**extension** sont créées, hors catalogue et signalées comme telles : `appointments` et `journal_entries`. Elles suppriment leurs lignes en cascade avec le compte.
+- `docs/schema_chifaa_sqlite.sql` est régénéré : 23 tables, 3 déclencheurs, 10 index.
+
+## Étape 10a : jeu de données fictif reproductible
+
+Cahier des charges, section 7 : « au moins 200 utilisatrices fictives, 50 fiches, 30 services et 500 messages, avec un script reproductible ».
+
+- **Le script** : `dataset/DemoDataset.java`, en Java pur. Sa graine est fixe (`SEED = 20261126`) : pour une même base de départ, il produit exactement les mêmes lignes, identifiants compris. Seules les dates suivent le jour du chargement, pour que les indicateurs « 30 derniers jours » restent parlants. `DemoDatasetTest` vérifie qu'il est reproductible.
+- **Le chargement est automatique** : l'écran de démarrage (`SplashActivity`) appelle `DemoDataLoader.ensureLoaded()` en arrière-plan. Au premier lancement, ou à la première ouverture après la mise à jour, les données sont insérées en une transaction (tout ou rien), une seule fois ; ensuite, il ne fait plus rien. Il ne remplace rien : les identifiants CS-, REQ- et KB- continuent après ceux qui existent.
+- Back-office → administrateur → tuile **Jeu de données fictif** : volumes actuels face aux objectifs. Un bouton de secours n'apparaît que si le chargement automatique a échoué (l'erreur est dans le Logcat, filtre « CHIFAA »).
+- **Contenu** (avec une base de départ ordinaire) :
+
+| Table | Lignes |
+|---|---|
+| Utilisatrices / identités (téléphone chiffré) | 200 |
+| Consentements (service, santé, enquête ; quelques retraits) | ≈ 420 |
+| Espace santé : profils, traitements, bilans, effets | ≈ 125 profils, ≈ 360 bilans |
+| Conversations / messages (français, arabe, darija) | ≈ 140 / ≈ 700 |
+| Alertes de sécurité (une par message de détresse) | ≈ 24 |
+| Réponses à l'enquête / parties du jeu | ≈ 70 / ≈ 110 |
+| Demandes (accès, retrait, correction, suppression, incident) | ≈ 24 |
+| Fiches ajoutées (`DemoKbData`) | 26 (24 + 26 = 50) |
+| Services | 30 (déjà présents depuis l'étape 6) |
+
+- **Règles respectées** (et testées) :
+  - Espace santé uniquement avec le consentement santé actif ;
+  - enquête uniquement avec le consentement enquête ;
+  - une alerte pour chaque message de détresse ;
+  - sans référent sécurité, les alertes restent « Ouverte ».
+- **Téléphones de démonstration** : 39990001 à 39990200. Ce sont des numéros fictifs, au format valide. Ils sont chiffrés et hachés comme les vrais, et l'application n'envoie jamais de SMS. On peut se connecter avec l'un d'eux (code simulé), par exemple :
+  - 39990001 : français, Espace santé, conversations ;
+  - 39990005 : darija, Espace santé, enquête ;
+  - 39990006 : arabe, Espace santé, enquête, une alerte.
+- Toutes ces données sont **fictives**. Les messages de détresse sont des phrases courtes et générales, et les réponses reprennent les textes de l'application (aucun numéro d'aide inventé).
+
+## Bonus back-office : B5 demandes, B6 journal d'accès, B7 tableau de bord
+
+Rôles : Responsable des données et Administrateur.
+
+**B5. Demandes des utilisatrices**
+- Côté application, « Mes données » propose maintenant **Demander une correction** (10 à 300 caractères, sans information médicale), en plus de la demande de suppression. L'export (accès) et le retrait d'un consentement restent en libre-service et sont enregistrés déjà clôturés.
+- Côté équipe : liste « à traiter » (la plus ancienne d'abord), « clôturées », « toutes », avec la date de réception, la date de clôture et le délai calculé en jours.
+- Traitement : « Prendre en charge », puis « Clôturer » avec la suite donnée (5 à 500 caractères). Pour un incident, une case indique si l'INPDP a été notifiée (`inpdp_notified`).
+- Choix de conception : la table `data_requests` n'a pas de colonne pour le détail d'une demande. Le texte de l'utilisatrice est donc conservé dans `outcome`, préfixé par « Demande : », et la réponse de l'équipe y est ajoutée à la clôture.
+- Suppression : elle ne se clôt pas à la main. « Exécuter la suppression » (mot de confirmation) supprime la ligne `users` dans une transaction. Les `ON DELETE CASCADE` effacent l'identité, le profil, l'Espace santé, les conversations, le jeu et l'enquête. Les `ON DELETE SET NULL` gardent les consentements, les demandes et les alertes, sans lien avec la personne (règle de la section 5). La demande est clôturée dans la même transaction.
+
+**B6. Journal d'accès**
+- Lecture seule, les 300 entrées les plus récentes : qui (code), quoi (table et référence pseudonyme), quand, pourquoi. Filtre par action, recherche par code, table ou référence.
+- Enregistrement automatique : consultation d'une alerte (Suivi de sécurité), consultation et traitement d'une demande (Accompagnement), suppression d'un compte (Suppression), modifications de fiches, de services et de comptes (Maintenance), connexions et consultation du journal lui-même (Audit), ouverture du tableau de bord (Analyse).
+- Le journal ne peut être ni modifié ni effacé (déclencheurs SQLite).
+
+**B7. Tableau de bord**
+- Indicateurs agrégés seulement : utilisatrices actives (30 jours) et inscrites, sujets les plus demandés au compagnon, note moyenne des réponses et satisfaction de l'enquête, alertes par statut.
+- **Aucun chiffre pour un groupe de moins de 5 personnes** : la valeur est remplacée par « < 5 », et la taille du groupe n'est pas affichée non plus. Pour un sujet, le groupe est le nombre d'utilisatrices distinctes, pas le nombre de questions (`DashboardRules`, testé en JUnit).
+- Avec peu de comptes de test, la plupart des valeurs affichent « < 5 » : c'est voulu. Le jeu de données de l'étape 10 (200 utilisatrices) les fera apparaître.
+
+## Étape 9b : back-office (B3 file de sécurité, B4 gestion de l'annuaire)
+
+**B3. File de sécurité** (Référent sécurité, Administrateur)
+- Les alertes sont créées par le compagnon quand il détecte une détresse (étape 7).
+- Tri : les alertes à traiter d'abord, puis par gravité (Critique → Faible), puis la plus ancienne en premier.
+- Filtres : à traiter (par défaut), mes alertes, chaque statut, toutes.
+- Cycle : Ouverte → (attribution à un référent) → En cours → (action menée) → Résolue → Close. Une alerte résolue peut être rouverte ; une alerte close est définitive (`SafetyRules`, testé en JUnit).
+- Résolution : l'action menée est obligatoire. Pour « Orientation vers un service », il faut aussi le service de l'annuaire et la suite de l'orientation (≠ « Sans objet »), qui peut être mise à jour avant la clôture.
+- Délai de résolution : **calculé** (`resolved_at − flagged_at`), jamais stocké, comme le demande le cahier des charges. Pour une alerte en cours, l'écran affiche le temps écoulé.
+- Confidentialité : le référent voit le pseudonyme (8 premiers caractères) et le message déclencheur, jamais le nom ni le téléphone. Chaque consultation et chaque modification sont inscrites dans `access_log` (motif « Safety follow-up »).
+
+**B4. Gestion de l'annuaire** (Équipe contenu, Administrateur)
+- Liste de tous les services, les plus anciennement vérifiés en tête. Un bandeau signale ceux qui ne sont plus vérifiés depuis plus de 12 mois ; le toucher filtre la liste.
+- Ajout : nom (3 à 200 caractères), type, gouvernorat, coût et au moins une langue obligatoires ; téléphone facultatif mais valide s'il est saisi ; adresse ≤ 300 caractères ; vérification obligatoire (date des 12 derniers mois, mode). Identifiant ORG-### attribué automatiquement.
+- Modification : ne change pas la date de vérification. « Marquer vérifié » est une action à part (date + mode), car modifier un numéro ne prouve pas qu'on l'a vérifié.
+- Les changements sont visibles tout de suite dans l'annuaire des utilisatrices. Chaque action est inscrite dans `access_log`.
+
+## Étape 9a : back-office (B1 comptes et rôles, B2 validation des fiches)
+
+Accès : écran d'accueil → **Accès équipe CHIFAA**. Le back-office a sa propre session, séparée de celle des utilisatrices.
+
+**B1. Connexion et rôles**
+- Aucun mot de passe dans le code ou le dépôt. Au premier lancement, l'écran **Initialisation** fait créer le compte administrateur (AD-01) avec un mot de passe choisi par la personne.
+- Mots de passe : 10 caractères minimum, avec majuscule, minuscule et chiffre. Ils sont stockés hachés (PBKDF2-SHA256, 120 000 itérations, sel aléatoire).
+- Connexion : identifiant + mot de passe, puis un code à 6 chiffres (double authentification simulée). Le message d'erreur est le même, que l'identifiant existe ou non. Après 5 échecs, l'identifiant est bloqué 5 minutes.
+- Session : déconnexion automatique après 15 minutes d'inactivité. Chaque écran revérifie la session **et** le droit du rôle (`StaffBaseActivity`).
+- **Relecteur clinique CR-01 `clinicien.demo`** : il est créé au premier lancement, car les 21 fiches de démonstration doivent citer un relecteur (clé étrangère). Son mot de passe est aléatoire : l'administrateur lui en attribue un dans « Comptes de l'équipe → Nouveau mot de passe ».
+- Comptes (administrateur seulement) : création avec un rôle et un mot de passe provisoire, nouveau mot de passe, désactivation ou réactivation. Aucun compte n'est supprimé (déclencheur SQLite), et l'administrateur ne peut pas désactiver son propre compte.
+
+| Rôle | Fiches : voir | Rédiger | Approuver / retirer | Comptes |
+|---|---|---|---|---|
+| Administrateur | ✅ | ✅ | ✅ | ✅ |
+| Relecteur clinique | ✅ | — | ✅ | — |
+| Équipe contenu | ✅ | ✅ | — | — |
+| Référent sécurité | — (file de sécurité B3) | | | |
+| Responsable des données | — (demandes B5, journal B6, tableau de bord B7) | | | |
+
+**B2. Cycle de validation d'une fiche**
+- Brouillon → approuvée cliniquement → retirée. Les utilisatrices ne voient que les fiches approuvées et non expirées.
+- Contrôles du brouillon : titre de 5 à 200 caractères, texte de 50 à 5 000 caractères. Le sujet, la langue, le type de source et la référence de source sont obligatoires.
+- Approbation : la date de revue est celle du jour. Il faut aussi une date de nouvelle revue (entre demain et 3 ans), un niveau de preuve obligatoire et le code du relecteur, qui est enregistré.
+- **Une fiche approuvée ne se modifie pas.** « Créer une nouvelle version » la copie en brouillon (v1.0 → v1.1). L'ancienne version reste visible jusqu'à l'approbation de la nouvelle, puis elle est retirée dans la même transaction.
+- Chaque action du personnel est inscrite dans `access_log`, qui n'accepte que des ajouts.
+
+## Bonus : jeu éducatif (M8) et enquête de satisfaction (M9)
+
+**M8 – Jeu éducatif** (`GameActivity`, `QuizActivity`, `GameContent`, `GameDao`)
+
+| Règle | Où c'est fait |
+|---|---|
+| Modules thématiques (3 × 5 questions, FR/AR) | `GameContent` ; modules enregistrés dans `game_modules` (base **v4**) |
+| Quiz avant ET après, score de 0 à 100 | phases PRE → LEÇON → POST → RÉSULTATS ; `GameScoring.score()` |
+| Suivi des tentatives et de la progression | `game_attempts` (numéro, pre_score, quiz_score, Started/Completed) ; meilleur score et « avant → après » sur chaque module |
+| Explication de chaque erreur | correction immédiate au quiz après + récapitulatif des erreurs expliquées |
+
+**M9 – Enquête** (`SurveyActivity`, `SurveyDao`)
+
+| Règle | Où c'est fait |
+|---|---|
+| Affichée uniquement avec le consentement « Survey » | tuile masquée + garde-fou dans l'écran ; la réponse est liée au `consent_id` |
+| Besoins non couverts, sources de soutien | puces à choix multiples → `survey_unmet_needs`, `survey_support_sources` |
+| Satisfaction de 1 à 5, commentaire libre | étoiles (obligatoire) ; commentaire ≤ 500 caractères, obligatoire si « Autre » est coché |
+| Une réponse par vague (W1) | écran de remerciement si déjà répondu |
+
+## Étape 8 : Mes données (module M7)
+
+| Règle | Où c'est fait |
+|---|---|
+| Voir ses consentements et les retirer un par un | `MyDataActivity` → `MyDataDao.withdrawConsent()` (statut Withdrawn + date UTC) |
+| Le consentement retiré est conservé comme preuve | la ligne reste dans `consents` ; un nouvel accord crée un NOUVEL enregistrement |
+| Retrait du consentement santé | l'Espace santé disparaît (tuile + garde-fou `HealthDao`) |
+| Exporter ses données en JSON ou CSV | `DataExporter` (collecte) + `ExportFormat` (mise en forme, testée) ; fichier choisi via le Storage Access Framework (sans permission) |
+| Demander la suppression du compte | `data_requests` « Deletion request », non clôturée → traitée dans le back-office (étape 9) |
+| Traçabilité | export → « Access request », retrait → « Consent withdrawal » (identifiants REQ-###) |
+
+Contrôles : mot de confirmation « SUPPRIMER » (ou « حذف ») pour la suppression, pas de seconde demande
+tant que la première est en cours, consentement « service » non retirable seul (orientation vers la suppression).
+L'export n'inclut les données de santé que si le consentement santé est actif.
+
 ## Étape 7 : compagnon conversationnel (module M5, version de base)
 
 | Règle | Où c'est fait |
@@ -132,14 +297,25 @@ app/src/main/java/com/example/chifaa/
 ├── activities/   Splash, Onboarding, Welcome, SignupAge, Consent, SignupProfile,
 │                 Phone (inscription + connexion), Otp, Home (tableau de bord), Profile,
 │                 Health, Journey, Checkin, Library, Article, Directory, OrgDetail,
-│                 Chat, ChatHistory
-├── adapters/     OnboardingAdapter, DashboardAdapter, CheckinAdapter, KbAdapter, OrgAdapter, ChatAdapter
+│                 Chat, ChatHistory, MyData, Game, Quiz, Survey
+├── adapters/     OnboardingAdapter, DashboardAdapter, CheckinAdapter, KbAdapter, OrgAdapter, ChatAdapter, KbAdminAdapter,
+│                 SafetyAdapter, OrgAdminAdapter, RequestAdminAdapter, AccessLogAdapter
+├── dataset/      DemoDataset (générateur reproductible), DemoKbData (26 fiches), DemoDataLoader
+├── backoffice/   StaffLogin, BackofficeHome, StaffAccounts, KbAdmin, KbEdit, KbReview,
+│                 SafetyQueue, SafetyEvent, DirectoryAdmin, OrgEdit,
+│                 RequestsAdmin, RequestDetail, AccessLog, Stats, DemoData,
+│                 StaffBaseActivity (session + droits), StaffRoles, StaffSession, SafetyRules,
+│                 VerificationForm, RequestRules, DashboardRules, BoUi
 ├── companion/    CompanionEngine (analyse des questions), CompanionKeywords
-├── database/     DatabaseHelper (v3), DbSchema, DbSeeder, KbSeedData, DirectorySeedData,
-│                 AccountDao, HealthDao, KbDao, DirectoryDao, ChatDao
+├── game/         GameContent (modules et questions FR/AR), GameScoring
+├── database/     DatabaseHelper (v5), DbSchema, DbSeeder, KbSeedData, DirectorySeedData,
+│                 AccountDao, HealthDao, KbDao, DirectoryDao, ChatDao, MyDataDao, DataExporter,
+│                 GameDao, SurveyDao, StaffDao, KbAdminDao, AccessLogDao,
+│                 SafetyDao, DirectoryAdminDao, RequestAdminDao, DashboardDao
 ├── models/       OnboardingItem, SignupData, UserProfile, DashboardTile,
-│                 HealthProfile, Checkin, KbItem, Organisation, ChatMessage, ChatSessionSummary
-├── utils/        AppConstants, CryptoUtils, DateUtils, DirectoryUtils, LabelUtils, LocaleUtils, PasswordUtils,
+│                 HealthProfile, Checkin, KbItem, Organisation, ChatMessage, ChatSessionSummary,
+│                 ConsentRecord, DataRequest, StaffMember, SafetyEvent, AccessLogEntry
+├── utils/        AppConstants, CryptoUtils, DateUtils, DirectoryUtils, ExportFormat, LabelUtils, LocalizedText, LocaleUtils, PasswordUtils,
 │                 ReadHistory, SessionManager, UiUtils, ValidationUtils
 └── views/        SideEffectsChartView (graphique Canvas)
 ```

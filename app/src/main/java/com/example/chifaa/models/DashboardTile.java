@@ -10,6 +10,9 @@ public class DashboardTile {
     public static final int DIRECTORY = 4;
     public static final int MY_DATA = 5;
     public static final int PROFILE = 6;
+    public static final int GAME = 7;
+    public static final int SURVEY = 8;
+    public static final int WELLBEING = 9;
 
     private final int id;
     private final int iconRes;

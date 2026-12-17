@@ -206,6 +206,17 @@
                         android:text="@string/health_new_checkin"
                         app:icon="@drawable/ic_add"
                         app:iconGravity="textStart" />
+
+                    <!-- Résumé PDF pour le médecin (90 derniers jours) -->
+                    <com.google.android.material.button.MaterialButton
+                        style="@style/Widget.Chifaa.Button.Outlined"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/space_s"
+                        android:onClick="exporterPdf"
+                        android:text="@string/pdf_button"
+                        app:icon="@drawable/ic_pdf"
+                        app:iconGravity="textStart" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -301,4 +312,6 @@
             </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
+
+    <include layout="@layout/layout_bottom_nav" />
 </LinearLayout>

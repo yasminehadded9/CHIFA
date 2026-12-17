@@ -15,4 +15,10 @@ public class KbItem {
     public String expiryDate;
     public String contentVersion;
     public boolean fictional;
+
+    // Champs utilisés par le back-office (B2)
+    public String approvalStatus;      // Draft, Clinically approved, Retired
+    public String clinicalReviewer;    // code du relecteur (CR-01…)
+    public String localApplicability;
+    public String supersededBy;        // fiche qui remplace celle-ci
 }

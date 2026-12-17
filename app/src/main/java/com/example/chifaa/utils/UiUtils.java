@@ -41,6 +41,17 @@ public final class UiUtils {
         ((TextView) activity.findViewById(R.id.tvHeaderTitle)).setText(titleRes);
         ((TextView) activity.findViewById(R.id.tvHeaderSubtitle)).setText(subtitleRes);
 
+        // « Besoin d'aide ? » : sur tous les écrans de l'utilisatrice connectée
+        // (pas pendant l'inscription, pas dans le back-office)
+        View help = activity.findViewById(R.id.btnHeaderHelp);
+        if (help != null) {
+            boolean userScreen = step == 0
+                    && activity.getClass().getName().startsWith("com.example.chifaa.activities.")
+                    && new SessionManager(activity).isLoggedIn();
+            help.setVisibility(userScreen ? View.VISIBLE : View.GONE);
+            help.setOnClickListener(v -> HelpSheet.show(activity));
+        }
+
         // Flèche retour = même comportement que le bouton retour du téléphone
         activity.findViewById(R.id.btnHeaderBack).setOnClickListener(new View.OnClickListener() {
             @Override

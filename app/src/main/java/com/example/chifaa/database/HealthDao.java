@@ -136,8 +136,13 @@ public class HealthDao {
         return exists;
     }
 
-    /** Ajoute un bilan ; une liste d'effets vide signifie "aucun effet ressenti". */
-    public void addCheckin(String userPid, String date, List<String> sideEffects) {
+    /**
+     * Ajoute un bilan.
+     * @param intensities effet -> intensité 1..3 ; un effet absent n'est pas dans la carte
+     *                    (carte vide = aucun effet ressenti)
+     * @param mood        humeur 1..5
+     */
+    public void addCheckin(String userPid, String date, Map<String, Integer> intensities, int mood) {
         requireConsent(userPid);
         SQLiteDatabase db = helper.getWritableDatabase();
         db.beginTransaction();
@@ -147,12 +152,14 @@ public class HealthDao {
             v.put("checkin_id", checkinId);
             v.put("user_pid", userPid);
             v.put("checkin_date", date);
+            v.put("mood", mood);
             db.insertOrThrow(DbSchema.T_HEALTH_CHECKINS, null, v);
 
-            for (String effect : sideEffects) {
+            for (Map.Entry<String, Integer> effect : intensities.entrySet()) {
                 ContentValues e = new ContentValues();
                 e.put("checkin_id", checkinId);
-                e.put("side_effect", effect);
+                e.put("side_effect", effect.getKey());
+                e.put("intensity", effect.getValue());
                 db.insertOrThrow(DbSchema.T_CHECKIN_SIDE_EFFECTS, null, e);
             }
             db.setTransactionSuccessful();
@@ -165,7 +172,8 @@ public class HealthDao {
     public List<Checkin> getCheckins(String userPid) {
         requireConsent(userPid);
         Cursor c = helper.getReadableDatabase().rawQuery(
-                "SELECT h.checkin_id, h.checkin_date, s.side_effect FROM " + DbSchema.T_HEALTH_CHECKINS + " h "
+                "SELECT h.checkin_id, h.checkin_date, s.side_effect, s.intensity, h.mood FROM "
+                        + DbSchema.T_HEALTH_CHECKINS + " h "
                         + "LEFT JOIN " + DbSchema.T_CHECKIN_SIDE_EFFECTS + " s ON s.checkin_id = h.checkin_id "
                         + "WHERE h.user_pid = ? ORDER BY h.checkin_date DESC, s.side_effect",
                 new String[]{userPid});
@@ -178,14 +186,33 @@ public class HealthDao {
                 checkin = new Checkin();
                 checkin.checkinId = id;
                 checkin.date = c.getString(1);
+                checkin.mood = c.isNull(4) ? null : c.getInt(4);
                 byId.put(id, checkin);
             }
             if (!c.isNull(2)) {
                 checkin.sideEffects.add(c.getString(2));
+                if (!c.isNull(3)) checkin.intensities.put(c.getString(2), c.getInt(3));
             }
         }
         c.close();
         return new ArrayList<>(byId.values());
+    }
+
+    /** Bilan du jour (date locale "YYYY-MM-DD"), ou null : sert à la carte « Aujourd'hui ». */
+    public Checkin getCheckinOn(String userPid, String date) {
+        for (Checkin c : getCheckins(userPid)) {
+            if (c.date.equals(date)) return c;
+        }
+        return null;
+    }
+
+    /** Bilans depuis une date (incluse), du plus ancien au plus récent : résumé PDF. */
+    public List<Checkin> getCheckinsSince(String userPid, String fromDate) {
+        List<Checkin> result = new ArrayList<>();
+        for (Checkin c : getCheckins(userPid)) {
+            if (c.date.compareTo(fromDate) >= 0) result.add(0, c);
+        }
+        return result;
     }
 
     public void deleteCheckin(String userPid, String checkinId) {

@@ -16,12 +16,15 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.chifaa.R;
 import com.example.chifaa.database.DatabaseHelper;
+import com.example.chifaa.dataset.DemoDataLoader;
 import com.example.chifaa.utils.SessionManager;
 
 /**
  * Écran de démarrage :
  *  1. affiche le logo avec une animation ;
- *  2. crée/ouvre la base SQLite (les 21 tables sont créées au tout premier lancement) ;
+ *  2. crée/ouvre la base SQLite (les 23 tables sont créées au tout premier lancement)
+ *     et charge automatiquement le jeu de données fictif s'il n'est pas encore là (étape 10),
+ *     en arrière-plan pour ne pas bloquer l'affichage ;
  *  3. redirige vers l'espace connecté, l'onboarding (première fois) ou l'accueil.
  */
 @SuppressLint("CustomSplashScreen")
@@ -31,6 +34,8 @@ public class SplashActivity extends AppCompatActivity {
     private static final long SPLASH_DELAY_MS = 1800;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
+    /** Vrai une fois l'écran détruit : la préparation en arrière-plan ne doit plus rien ouvrir. */
+    private volatile boolean destroyed;
     private final Runnable goNext = new Runnable() {
         @Override
         public void run() {
@@ -60,10 +65,15 @@ public class SplashActivity extends AppCompatActivity {
         taglineAnim.setStartOffset(500);
         findViewById(R.id.tvTagline).startAnimation(taglineAnim);
 
-        // Création / ouverture de la base de données
-        initialiserBase();
-
-        handler.postDelayed(goNext, SPLASH_DELAY_MS);
+        // Base + jeu de données fictif en arrière-plan ; on passe à la suite quand
+        // la base est prête ET que l'animation a duré au moins SPLASH_DELAY_MS
+        final long start = System.currentTimeMillis();
+        new Thread(() -> {
+            initialiserBase();
+            new DemoDataLoader(getApplicationContext()).ensureLoaded();
+            long remaining = SPLASH_DELAY_MS - (System.currentTimeMillis() - start);
+            if (!destroyed) handler.postDelayed(goNext, Math.max(0, remaining));
+        }).start();
     }
 
     /** Lit la version de l'application (versionName du build.gradle). */
@@ -103,6 +113,7 @@ public class SplashActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         // Si l'utilisatrice quitte pendant le splash, on annule la redirection
+        destroyed = true;
         handler.removeCallbacks(goNext);
         super.onDestroy();
     }

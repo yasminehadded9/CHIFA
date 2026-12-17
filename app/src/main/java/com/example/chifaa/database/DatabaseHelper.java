@@ -10,7 +10,7 @@ import android.database.sqlite.SQLiteOpenHelper;
  *
  * - onConfigure() : active les clés étrangères (désactivées par défaut dans SQLite,
  *                   sans cela ON DELETE CASCADE / SET NULL ne fonctionnent pas).
- * - onCreate()    : crée les 21 tables, les déclencheurs et les index (premier lancement).
+ * - onCreate()    : crée les 23 tables (21 du catalogue + 2 extensions), les déclencheurs et les index (premier lancement).
  * - onUpgrade()   : appelé quand DATABASE_VERSION augmente ; migrations incrémentales
  *                   qui conservent les comptes existants.
  *
@@ -19,7 +19,7 @@ import android.database.sqlite.SQLiteOpenHelper;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     public static final String DATABASE_NAME = "chifaa.db";
-    public static final int DATABASE_VERSION = 3;
+    public static final int DATABASE_VERSION = 5;
 
     private static DatabaseHelper instance;
 
@@ -53,12 +53,16 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
         DbSeeder.seedLibrary(db);
         DbSeeder.seedDirectory(db);
+        DbSeeder.seedGame(db);
     }
 
     /**
      * Migrations INCRÉMENTALES : on garde les comptes déjà créés.
      *   v1 -> v2 : ajout des fiches de démonstration de la bibliothèque ;
-     *   v2 -> v3 : ajout des services de démonstration de l'annuaire.
+     *   v2 -> v3 : ajout des services de démonstration de l'annuaire ;
+     *   v3 -> v4 : ajout des modules du jeu éducatif ;
+     *   v4 -> v5 : humeur et intensité dans les bilans, rendez-vous, journal de bien-être
+     *              (ALTER TABLE ... ADD COLUMN + 2 tables : rien n'est supprimé).
      */
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
@@ -67,6 +71,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
         if (oldVersion < 3) {
             DbSeeder.seedDirectory(db);
+        }
+        if (oldVersion < 4) {
+            DbSeeder.seedGame(db);
+        }
+        if (oldVersion < 5) {
+            for (String sql : DbSchema.MIGRATION_V5) db.execSQL(sql);
         }
     }
 

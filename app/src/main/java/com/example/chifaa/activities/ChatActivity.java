@@ -15,6 +15,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.chifaa.R;
+import com.example.chifaa.utils.BottomNav;
+import com.example.chifaa.utils.HelpSheet;
 import com.example.chifaa.adapters.ChatAdapter;
 import com.example.chifaa.companion.CompanionEngine;
 import com.example.chifaa.database.AccountDao;
@@ -71,6 +73,7 @@ public class ChatActivity extends AppCompatActivity implements ChatAdapter.Liste
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_chat);
+        BottomNav.setup(this, R.id.nav_companion);   // barre du bas
 
         chatDao = new ChatDao(this);
         kbDao = new KbDao(this);
@@ -322,5 +325,16 @@ public class ChatActivity extends AppCompatActivity implements ChatAdapter.Liste
             chatDao.endSession(sessionId); // date de fin de la conversation
         }
         super.onDestroy();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        BottomNav.select(this, R.id.nav_companion);
+    }
+
+    /** android:onClick de la pastille « Aide » de l'en-tête. */
+    public void ouvrirAide(View v) {
+        HelpSheet.show(this);
     }
 }

@@ -133,6 +133,67 @@ public class ValidationUtilsTest {
         assertEquals(null, ValidationUtils.toDialNumber("123"));
     }
 
+    // ---------------------------------------------------------- Mes données
+    @Test
+    public void motDeConfirmation() {
+        assertEquals(ValidationUtils.ConfirmResult.OK, ValidationUtils.checkConfirmWord("SUPPRIMER", "SUPPRIMER"));
+        assertEquals(ValidationUtils.ConfirmResult.OK, ValidationUtils.checkConfirmWord("  supprimer ", "SUPPRIMER"));
+        assertEquals(ValidationUtils.ConfirmResult.WRONG, ValidationUtils.checkConfirmWord("SUPPRIME", "SUPPRIMER"));
+        assertEquals(ValidationUtils.ConfirmResult.EMPTY, ValidationUtils.checkConfirmWord("", "SUPPRIMER"));
+        assertEquals(ValidationUtils.ConfirmResult.OK, ValidationUtils.checkConfirmWord("حذف", "حذف"));
+    }
+
+    // -------------------------------------------------------------- Enquête
+    @Test
+    public void enquete() {
+        assertEquals(false, ValidationUtils.isValidSatisfaction(0));
+        assertEquals(true, ValidationUtils.isValidSatisfaction(4));
+        assertEquals(false, ValidationUtils.isValidSatisfaction(6));
+        assertEquals(ValidationUtils.CommentResult.OK, ValidationUtils.validateSurveyComment("", false));
+        assertEquals(ValidationUtils.CommentResult.OTHER_NEEDS_DETAIL, ValidationUtils.validateSurveyComment("  ", true));
+        assertEquals(ValidationUtils.CommentResult.OK, ValidationUtils.validateSurveyComment("Garde d'enfants", true));
+        StringBuilder longText = new StringBuilder();
+        for (int i = 0; i < 501; i++) longText.append('a');
+        assertEquals(ValidationUtils.CommentResult.TOO_LONG, ValidationUtils.validateSurveyComment(longText.toString(), false));
+    }
+
+    // ---------------------------------------------------------- Back-office
+    @Test
+    public void identifiantPersonnel() {
+        assertEquals(ValidationUtils.LoginResult.OK, ValidationUtils.validateStaffLogin("dr.ben-ali"));
+        assertEquals(ValidationUtils.LoginResult.EMPTY, ValidationUtils.validateStaffLogin(" "));
+        assertEquals(ValidationUtils.LoginResult.TOO_SHORT, ValidationUtils.validateStaffLogin("ab"));
+        assertEquals(ValidationUtils.LoginResult.INVALID_CHARS, ValidationUtils.validateStaffLogin("Dr Amine"));
+    }
+
+    @Test
+    public void motDePasseFort() {
+        assertEquals(ValidationUtils.PasswordResult.OK, ValidationUtils.validateStaffPassword("Chifaa2026!", "Chifaa2026!"));
+        assertEquals(ValidationUtils.PasswordResult.TOO_SHORT, ValidationUtils.validateStaffPassword("Abc12", "Abc12"));
+        assertEquals(ValidationUtils.PasswordResult.NO_UPPER, ValidationUtils.validateStaffPassword("chifaa20266", null));
+        assertEquals(ValidationUtils.PasswordResult.NO_LOWER, ValidationUtils.validateStaffPassword("CHIFAA20266", null));
+        assertEquals(ValidationUtils.PasswordResult.NO_DIGIT, ValidationUtils.validateStaffPassword("ChifaaChifaa", null));
+        assertEquals(ValidationUtils.PasswordResult.MISMATCH, ValidationUtils.validateStaffPassword("Chifaa2026!", "Chifaa2025!"));
+    }
+
+    @Test
+    public void dateDeNouvelleRevue() {
+        java.time.LocalDate review = java.time.LocalDate.of(2026, 11, 25);
+        assertEquals(ValidationUtils.ExpiryResult.OK, ValidationUtils.validateExpiry("2027-11-25", review));
+        assertEquals(ValidationUtils.ExpiryResult.NOT_AFTER_REVIEW, ValidationUtils.validateExpiry("2026-11-25", review));
+        assertEquals(ValidationUtils.ExpiryResult.TOO_FAR, ValidationUtils.validateExpiry("2030-01-01", review));
+        assertEquals(ValidationUtils.ExpiryResult.EMPTY, ValidationUtils.validateExpiry("", review));
+    }
+
+    @Test
+    public void versionsEtTextes() {
+        assertEquals("v1.1", ValidationUtils.nextMinorVersion("v1.0"));
+        assertEquals("v2.10", ValidationUtils.nextMinorVersion("v2.9"));
+        assertEquals("v1.0", ValidationUtils.nextMinorVersion("brouillon"));
+        assertEquals(ValidationUtils.TextResult.TOO_SHORT, ValidationUtils.validateText("Court", 50, 5000));
+        assertEquals(ValidationUtils.TextResult.EMPTY, ValidationUtils.validateText("   ", 3, 200));
+    }
+
     // ------------------------------------------------------------------ Code
     @Test
     public void codeSms() {

@@ -47,6 +47,18 @@ public final class LabelUtils {
         return formatUtc(isoDateTime, DateFormat.getDateInstance(DateFormat.MEDIUM));
     }
 
+    /** Rendez-vous, heure locale "2026-12-03T10:30" -> "jeu. 3 déc. 2026 · 10:30". */
+    public static String appointment(String localDateTime) {
+        if (localDateTime == null) return "";
+        try {
+            Date date = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US).parse(localDateTime);
+            String day = new SimpleDateFormat("EEE d MMM yyyy", Locale.getDefault()).format(date);
+            return day + " · " + DateFormat.getTimeInstance(DateFormat.SHORT).format(date);
+        } catch (Exception e) {
+            return localDateTime;
+        }
+    }
+
     private static String formatUtc(String isoDateTime, DateFormat output) {
         if (isoDateTime == null) return "";
         try {
