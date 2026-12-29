@@ -1,165 +1,143 @@
 package com.example.chifaa.database;
 
-import android.content.ContentValues;
 import android.content.Context;
-import android.database.Cursor;
-import android.database.sqlite.SQLiteDatabase;
 
 import com.example.chifaa.models.ChatMessage;
 import com.example.chifaa.models.ChatSessionSummary;
-import com.example.chifaa.utils.DateUtils;
+import com.example.chifaa.network.ApiClient;
+import com.example.chifaa.network.ApiException;
+import com.example.chifaa.network.Json;
+
+import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 /**
- * Conversations du compagnon (module M5) : tables chat_sessions, messages, safety_events.
+ * Compagnon conversationnel (M5) via l'API.
+ * La question est ANALYSÉE PAR LE SERVEUR : en cas de détresse, c'est lui qui crée
+ * l'événement de sécurité dans la base. L'appli rédige la réponse dans la bonne langue.
  */
 public class ChatDao {
 
-    private final DatabaseHelper helper;
+    /** Résultat de l'analyse d'une question par le serveur. */
+    public static class Analysis {
+        public String kind;            // DISTRESS, DOSAGE, DIAGNOSIS, ANSWER, NO_MATCH
+        public String severity;        // High / Critical (détresse)
+        public String language;        // langue détectée
+        public String replyLanguage;   // langue de la réponse
+        public String topic;
+        public String contentId;       // fiche trouvée (ANSWER)
+        public String contentTitle;
+        public String contentLanguage;
+        public String excerpt;
+        public boolean safetyEventCreated;
 
-    public ChatDao(Context context) {
-        helper = DatabaseHelper.getInstance(context);
+        public boolean isDistress() { return "DISTRESS".equals(kind); }
     }
 
-    // ================================================================= Sessions
+    public static class AskResult {
+        public ChatMessage question;
+        public Analysis analysis;
+    }
 
-    public String createSession(String userPid) {
-        String id = UUID.randomUUID().toString();
-        ContentValues v = new ContentValues();
-        v.put("session_id", id);
-        v.put("user_pid", userPid);
-        v.put("channel", "App");
-        v.put("started_at", DateUtils.nowUtc());
-        helper.getWritableDatabase().insertOrThrow(DbSchema.T_CHAT_SESSIONS, null, v);
-        return id;
+    private final ApiClient api;
+
+    public ChatDao(Context context) {
+        api = ApiClient.get(context);
+    }
+
+    public String createSession() {
+        return Json.str(api.postObject("/me/chat/sessions", null, ApiClient.Auth.USER), "session_id");
     }
 
     public void endSession(String sessionId) {
-        ContentValues v = new ContentValues();
-        v.put("ended_at", DateUtils.nowUtc());
-        helper.getWritableDatabase().update(DbSchema.T_CHAT_SESSIONS, v, "session_id = ?", new String[]{sessionId});
+        api.post("/me/chat/sessions/" + ApiClient.q(sessionId) + "/end", null, ApiClient.Auth.USER);
     }
 
-    /** Sécurité : une utilisatrice ne peut ouvrir que ses propres conversations. */
-    public boolean belongsTo(String sessionId, String userPid) {
-        Cursor c = helper.getReadableDatabase().rawQuery("SELECT 1 FROM " + DbSchema.T_CHAT_SESSIONS
-                + " WHERE session_id = ? AND user_pid = ?", new String[]{sessionId, userPid});
-        boolean ok = c.moveToFirst();
-        c.close();
-        return ok;
-    }
-
-    /** Historique : une ligne par conversation, la plus récente d'abord. */
-    public List<ChatSessionSummary> getSessions(String userPid) {
-        Cursor c = helper.getReadableDatabase().rawQuery(
-                "SELECT s.session_id, s.started_at, "
-                        + "(SELECT m.message_text FROM " + DbSchema.T_MESSAGES + " m WHERE m.session_id = s.session_id "
-                        + " AND m.sender_role = 'User' ORDER BY m.message_timestamp LIMIT 1), "
-                        + "(SELECT COUNT(*) FROM " + DbSchema.T_MESSAGES + " m WHERE m.session_id = s.session_id), "
-                        + "(SELECT MAX(m.distress_flag) FROM " + DbSchema.T_MESSAGES + " m WHERE m.session_id = s.session_id) "
-                        + "FROM " + DbSchema.T_CHAT_SESSIONS + " s WHERE s.user_pid = ? "
-                        + "ORDER BY s.started_at DESC", new String[]{userPid});
-        List<ChatSessionSummary> result = new ArrayList<>();
-        while (c.moveToNext()) {
-            ChatSessionSummary s = new ChatSessionSummary();
-            s.sessionId = c.getString(0);
-            s.startedAt = c.getString(1);
-            s.preview = c.getString(2);
-            s.messageCount = c.getInt(3);
-            s.hadDistress = !c.isNull(4) && c.getInt(4) == 1;
-            if (s.messageCount > 0) result.add(s); // on n'affiche pas les conversations vides
+    /** Vrai si la conversation existe et appartient à l'utilisatrice connectée (vérifié par le serveur). */
+    public boolean belongsTo(String sessionId) {
+        try {
+            getMessages(sessionId);
+            return true;
+        } catch (ApiException e) {
+            if (e.status == 404) return false;
+            throw e;
         }
-        c.close();
-        return result;
     }
 
-    // ================================================================= Messages
-
-    /**
-     * Enregistre un message.
-     * @param language   langue détectée (Darija, French, MSA, Mixed)
-     * @param latencyMs  temps de réponse du compagnon (null pour un message de l'utilisatrice)
-     * @param kbVersion  version de la base de contenus utilisée, format KB-YYYYMMDD (ou null)
-     */
-    public String addMessage(ChatMessage m, String language, Integer latencyMs, String kbVersion) {
-        String id = UUID.randomUUID().toString();
-        ContentValues v = new ContentValues();
-        v.put("message_id", id);
-        v.put("session_id", m.sessionId);
-        v.put("content_id", m.contentId);
-        v.put("sender_role", m.role);
-        v.put("message_timestamp", m.timestamp);
-        v.put("message_text", m.text);
-        v.put("detected_language", language);
-        v.put("topic_tag", m.topicTag);
-        v.put("distress_flag", m.distress ? 1 : 0);
-        v.put("rephrase_flag", 0);
-        v.put("error_flag", 0);
-        v.put("response_latency_ms", latencyMs);
-        v.put("kb_version", kbVersion);
-        helper.getWritableDatabase().insertOrThrow(DbSchema.T_MESSAGES, null, v);
-        m.messageId = id;
-        return id;
+    public List<ChatSessionSummary> getSessions() {
+        List<ChatSessionSummary> list = new ArrayList<>();
+        for (JSONObject o : Json.objects(api.getArray("/me/chat/sessions", ApiClient.Auth.USER))) {
+            ChatSessionSummary s = new ChatSessionSummary();
+            s.sessionId = Json.str(o, "session_id");
+            s.startedAt = Json.str(o, "started_at");
+            s.preview = Json.str(o, "preview");
+            s.messageCount = Json.integer(o, "message_count", 0);
+            s.hadDistress = Json.bool(o, "had_distress", false);
+            list.add(s);
+        }
+        return list;
     }
 
-    /** Note de 1 à 5 donnée par l'utilisatrice à une réponse. */
+    public List<ChatMessage> getMessages(String sessionId) {
+        List<ChatMessage> list = new ArrayList<>();
+        for (JSONObject o : Json.objects(api.getArray("/me/chat/sessions/" + ApiClient.q(sessionId) + "/messages", ApiClient.Auth.USER))) {
+            list.add(message(o, sessionId));
+        }
+        return list;
+    }
+
+    /** Envoie la question : le serveur l'enregistre, l'analyse et crée l'alerte si besoin. */
+    public AskResult ask(String sessionId, String text) {
+        JSONObject r = api.postObject("/me/chat/sessions/" + ApiClient.q(sessionId) + "/messages",
+                Json.obj("text", text), ApiClient.Auth.USER);
+        AskResult out = new AskResult();
+        out.question = message(r.optJSONObject("message"), sessionId);
+        JSONObject a = r.optJSONObject("analysis");
+        Analysis an = new Analysis();
+        an.kind = Json.str(a, "kind");
+        an.severity = Json.str(a, "severity");
+        an.language = Json.str(a, "language");
+        an.replyLanguage = Json.str(a, "reply_language");
+        an.topic = Json.str(a, "topic");
+        an.contentId = Json.str(a, "content_id");
+        an.contentTitle = Json.str(a, "content_title");
+        an.contentLanguage = Json.str(a, "content_language");
+        an.excerpt = Json.str(a, "excerpt");
+        an.safetyEventCreated = Json.bool(a, "safety_event_created", false);
+        out.analysis = an;
+        return out;
+    }
+
+    /** Enregistre la réponse rédigée par l'appli ; renvoie son identifiant. */
+    public String addReply(ChatMessage reply, int latencyMs) {
+        JSONObject r = api.postObject("/me/chat/sessions/" + ApiClient.q(reply.sessionId) + "/replies", Json.obj(
+                "text", reply.text, "language", reply.language, "topic_tag", reply.topicTag,
+                "content_id", reply.contentId, "distress", reply.distress, "latency_ms", latencyMs), ApiClient.Auth.USER);
+        reply.messageId = Json.str(r, "message_id");
+        reply.timestamp = Json.str(r, "timestamp");
+        return reply.messageId;
+    }
+
     public void setFeedback(String messageId, int rating) {
         if (rating < 1 || rating > 5) throw new IllegalArgumentException("Note entre 1 et 5");
-        ContentValues v = new ContentValues();
-        v.put("user_feedback", rating);
-        helper.getWritableDatabase().update(DbSchema.T_MESSAGES, v,
-                "message_id = ? AND sender_role = 'AI'", new String[]{messageId});
+        api.put("/me/chat/messages/" + ApiClient.q(messageId) + "/feedback", Json.obj("rating", rating), ApiClient.Auth.USER);
     }
 
-    /** Messages d'une conversation, dans l'ordre, avec le titre de la fiche utilisée. */
-    public List<ChatMessage> getMessages(String sessionId) {
-        Cursor c = helper.getReadableDatabase().rawQuery(
-                "SELECT m.message_id, m.sender_role, m.message_text, m.message_timestamp, m.content_id, "
-                        + "k.title, m.topic_tag, m.distress_flag, m.user_feedback, m.detected_language "
-                        + "FROM " + DbSchema.T_MESSAGES + " m "
-                        + "LEFT JOIN " + DbSchema.T_KB_ITEMS + " k ON k.content_id = m.content_id "
-                        + "WHERE m.session_id = ? ORDER BY m.message_timestamp, m.rowid",
-                new String[]{sessionId});
-        List<ChatMessage> result = new ArrayList<>();
-        while (c.moveToNext()) {
-            ChatMessage m = new ChatMessage();
-            m.messageId = c.getString(0);
-            m.sessionId = sessionId;
-            m.role = c.getString(1);
-            m.text = c.getString(2);
-            m.timestamp = c.getString(3);
-            m.contentId = c.getString(4);
-            m.contentTitle = c.getString(5);
-            m.topicTag = c.getString(6);
-            m.distress = c.getInt(7) == 1;
-            m.feedback = c.isNull(8) ? null : c.getInt(8);
-            m.language = c.getString(9);
-            result.add(m);
-        }
-        c.close();
-        return result;
-    }
-
-    // ===================================================== Événement de sécurité
-
-    /**
-     * Détresse détectée : un événement est créé pour la file de sécurité du back-office
-     * (statut "Open", à traiter par un référent sécurité).
-     */
-    public void addSafetyEvent(String userPid, String sessionId, String severity) {
-        ContentValues v = new ContentValues();
-        v.put("event_id", UUID.randomUUID().toString());
-        v.put("user_pid", userPid);
-        v.put("session_id", sessionId);
-        v.put("trigger_type", "Distress keyword");
-        v.put("severity", severity);
-        v.put("action_taken", "Resource shared");
-        v.put("event_status", "Open");
-        v.put("flagged_at", DateUtils.nowUtc());
-        SQLiteDatabase db = helper.getWritableDatabase();
-        db.insertOrThrow(DbSchema.T_SAFETY_EVENTS, null, v);
+    private static ChatMessage message(JSONObject o, String sessionId) {
+        ChatMessage m = new ChatMessage();
+        m.messageId = Json.str(o, "message_id");
+        m.sessionId = sessionId;
+        m.role = Json.str(o, "role");
+        m.text = Json.str(o, "text");
+        m.timestamp = Json.str(o, "timestamp");
+        m.contentId = Json.str(o, "content_id");
+        m.contentTitle = Json.str(o, "content_title");
+        m.topicTag = Json.str(o, "topic_tag");
+        m.distress = Json.bool(o, "distress", false);
+        m.feedback = Json.integer(o, "feedback");
+        m.language = Json.str(o, "language");
+        return m;
     }
 }

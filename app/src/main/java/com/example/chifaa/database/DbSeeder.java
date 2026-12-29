@@ -4,30 +4,18 @@ import android.content.ContentValues;
 import android.database.sqlite.SQLiteDatabase;
 
 import com.example.chifaa.game.GameContent;
-import com.example.chifaa.utils.PasswordUtils;
 
-import java.util.UUID;
 
 /**
- * Données de démonstration insérées à la création (ou à la mise à jour) de la base.
+ * Contenu de démonstration embarqué dans la copie locale (avant la première synchronisation).
  * Tout est FICTIF (contrainte éthique du projet).
  */
 public final class DbSeeder {
 
     private DbSeeder() { }
 
-    /** Version 2 de la base : relecteur clinique de démonstration + fiches de la bibliothèque. */
+    /** Fiches de démonstration embarquées (copie hors ligne initiale, remplacée par la synchronisation). */
     public static void seedLibrary(SQLiteDatabase db) {
-        // 1. Relecteur clinique CR-01 (clé étrangère kb_items.clinical_reviewer).
-        //    Mot de passe aléatoire : l'administrateur lui attribue un vrai mot de passe
-        //    dans le back-office (« Nouveau mot de passe »). Aucun mot de passe dans le code.
-        ContentValues staff = new ContentValues();
-        staff.put("staff_id", KbSeedData.REVIEWER);
-        staff.put("login", KbSeedData.REVIEWER_LOGIN);
-        staff.put("password_hash", PasswordUtils.hash(UUID.randomUUID().toString()));
-        staff.put("role", "Clinical reviewer");
-        db.insertWithOnConflict(DbSchema.T_STAFF, null, staff, SQLiteDatabase.CONFLICT_IGNORE);
-
         // 2. Fiches
         for (String[] item : KbSeedData.ITEMS) {
             ContentValues v = new ContentValues();

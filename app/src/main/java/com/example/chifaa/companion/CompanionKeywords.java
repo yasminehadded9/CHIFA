@@ -3,15 +3,14 @@ package com.example.chifaa.companion;
 /**
  * Listes de mots-clés du compagnon (texte déjà normalisé : minuscules, sans accents).
  *
- * ⚠ LISTE PROVISOIRE : le cahier des charges précise que la liste des mots-clés
- * de détresse est FOURNIE PAR L'ENCADRANT. Remplacez DISTRESS_CRITICAL et
- * DISTRESS_HIGH par cette liste dès que vous l'avez reçue.
+ * Liste de détresse retenue pour le projet. Le SERVEUR l'applique à chaque message
+ * (server/src/lib/companion.js, copie identique) : une modification se fait aux deux endroits.
  */
 public final class CompanionKeywords {
 
     private CompanionKeywords() { }
 
-    // ===================================================== Détresse (provisoire)
+    // ============================================================== Détresse
 
     /** Idées suicidaires / auto-agression : gravité "Critical". */
     public static final String[] DISTRESS_CRITICAL = {

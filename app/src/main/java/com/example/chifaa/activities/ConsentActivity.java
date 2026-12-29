@@ -9,10 +9,10 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 import androidx.activity.OnBackPressedCallback;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
 import com.example.chifaa.R;
+import com.example.chifaa.utils.ChifaaActivity;
 import com.example.chifaa.models.SignupData;
 import com.example.chifaa.utils.AppConstants;
 import com.example.chifaa.utils.DateUtils;
@@ -28,7 +28,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
  * L'heure d'acceptation (UTC) est mémorisée ; l'écriture en base se fait
  * à la fin de l'inscription, avec la version du texte et le mode "In-app".
  */
-public class ConsentActivity extends AppCompatActivity {
+public class ConsentActivity extends ChifaaActivity {
 
     private static final int NB_CONSENTS = 3;
 

@@ -3,10 +3,8 @@ package com.example.chifaa.activities;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.CountDownTimer;
-import android.os.SystemClock;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.util.Log;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.animation.AnimationUtils;
@@ -14,44 +12,41 @@ import android.view.inputmethod.EditorInfo;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.chifaa.R;
+import com.example.chifaa.utils.ChifaaActivity;
 import com.example.chifaa.database.AccountDao;
 import com.example.chifaa.models.SignupData;
-import com.example.chifaa.utils.SessionManager;
+import com.example.chifaa.network.ApiException;
+import com.example.chifaa.network.Async;
 import com.example.chifaa.utils.UiUtils;
 import com.example.chifaa.utils.ValidationUtils;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.android.material.textfield.TextInputLayout;
 
-import java.security.SecureRandom;
-import java.util.Locale;
 
 /**
- * Vérification par code SMS SIMULÉ (aucun SMS réel n'est envoyé : le code
- * s'affiche dans un encadré "SMS simulé").
- * Règles : 6 chiffres, valable 5 minutes, 3 essais, renvoi possible après 30 s.
+ * Vérification par code SMS SIMULÉ (aucun SMS réel n'est envoyé : le serveur renvoie le code,
+ * affiché dans un encadré « SMS simulé »).
+ * Règles appliquées PAR LE SERVEUR : 6 chiffres, valable 5 minutes, 3 essais, un code toutes les 30 s.
  * Si le code est bon :
- *  - inscription -> création du compte en base, puis ouverture de la session ;
- *  - connexion   -> ouverture de la session.
+ *  - inscription -> le serveur crée le compte (profil, identité chiffrée, consentements) ;
+ *  - connexion   -> le serveur ouvre la session.
+ * L'appli reçoit des jetons à durée limitée (TokenStore).
  */
-public class OtpActivity extends AppCompatActivity {
+public class OtpActivity extends ChifaaActivity {
 
     public static final String EXTRA_PHONE = "phone";
+    public static final String EXTRA_CHALLENGE_ID = "challenge_id";
+    public static final String EXTRA_SIMULATED_CODE = "simulated_code";
 
-    private static final long CODE_VALIDITY_MS = 5 * 60 * 1000;
     private static final long RESEND_DELAY_MS = 30 * 1000;
-    private static final int MAX_ATTEMPTS = 3;
 
     private String mode;
     private String phone;
     private SignupData data;
-
-    private String expectedCode;
-    private long codeCreatedAt;
-    private int attemptsLeft;
+    private String challengeId;
 
     private TextInputLayout tilOtp;
     private TextInputEditText etOtp;
@@ -67,7 +62,8 @@ public class OtpActivity extends AppCompatActivity {
         mode = getIntent().getStringExtra(PhoneActivity.EXTRA_MODE);
         phone = getIntent().getStringExtra(EXTRA_PHONE);
         data = (SignupData) getIntent().getSerializableExtra(SignupData.EXTRA);
-        if (phone == null || (isSignup() && data == null)) {
+        challengeId = getIntent().getStringExtra(EXTRA_CHALLENGE_ID);
+        if (phone == null || challengeId == null || (isSignup() && data == null)) {
             finish();
             return;
         }
@@ -110,7 +106,7 @@ public class OtpActivity extends AppCompatActivity {
             }
         });
 
-        genererCode();
+        afficherSms(getIntent().getStringExtra(EXTRA_SIMULATED_CODE));
         etOtp.requestFocus();
     }
 
@@ -118,17 +114,10 @@ public class OtpActivity extends AppCompatActivity {
         return PhoneActivity.MODE_SIGNUP.equals(mode);
     }
 
-    /** Crée un nouveau code et "l'envoie" (affichage dans l'encadré SMS simulé). */
-    private void genererCode() {
-        int value = new SecureRandom().nextInt(1_000_000);
-        expectedCode = String.format(Locale.US, "%06d", value);
-        codeCreatedAt = SystemClock.elapsedRealtime();
-        attemptsLeft = MAX_ATTEMPTS;
-
-        tvSmsBody.setText(getString(R.string.otp_sms_body_fmt, expectedCode));
-        findViewById(R.id.smsCard).startAnimation(
-                AnimationUtils.loadAnimation(this, R.anim.fade_in_up));
-
+    /** Affiche le code reçu dans l'encadré « SMS simulé ». */
+    private void afficherSms(String code) {
+        tvSmsBody.setText(getString(R.string.otp_sms_body_fmt, code == null ? "------" : code));
+        findViewById(R.id.smsCard).startAnimation(AnimationUtils.loadAnimation(this, R.anim.fade_in_up));
         btnVerify.setEnabled(true);
         demarrerCompteARebours();
     }
@@ -155,15 +144,22 @@ public class OtpActivity extends AppCompatActivity {
     public void renvoyerCode(View v) {
         etOtp.setText("");
         tilOtp.setError(null);
-        genererCode();
-        Toast.makeText(this, R.string.otp_resent, Toast.LENGTH_SHORT).show();
+        btnResend.setEnabled(false);
+        Async.run(this, () -> new AccountDao(this).requestCode(phone, isSignup() ? "signup" : "login"), challenge -> {
+            challengeId = challenge.id;
+            afficherSms(challenge.simulatedCode);
+            Toast.makeText(this, R.string.otp_resent, Toast.LENGTH_SHORT).show();
+        }, e -> {
+            btnResend.setEnabled(true);
+            return false;
+        });
     }
 
     /** Bouton "Vérifier" (appelé aussi automatiquement au 6e chiffre). */
     public void verifier(View v) {
-        String code = etOtp.getText() == null ? "" : etOtp.getText().toString().trim();
+        final String code = etOtp.getText() == null ? "" : etOtp.getText().toString().trim();
 
-        // 1. Format
+        // 1. Format (vérifié aussi par le serveur)
         ValidationUtils.OtpResult format = ValidationUtils.validateOtpFormat(code);
         if (format == ValidationUtils.OtpResult.EMPTY) {
             UiUtils.showFieldError(tilOtp, getString(R.string.otp_error_empty));
@@ -174,28 +170,38 @@ public class OtpActivity extends AppCompatActivity {
             return;
         }
 
-        // 2. Expiration
-        if (SystemClock.elapsedRealtime() - codeCreatedAt > CODE_VALIDITY_MS) {
-            bloquer(getString(R.string.otp_error_expired));
-            return;
-        }
-
-        // 3. Comparaison
-        if (!code.equals(expectedCode)) {
-            attemptsLeft--;
-            if (attemptsLeft <= 0) {
-                bloquer(getString(R.string.otp_error_locked));
-            } else {
-                UiUtils.showFieldError(tilOtp, getString(R.string.otp_error_wrong, attemptsLeft));
-                etOtp.selectAll();
-            }
-            return;
-        }
-
-        // 4. Code correct
+        // 2. Vérification par le serveur (expiration, essais, création du compte ou connexion)
         btnVerify.setEnabled(false);
         UiUtils.hideKeyboard(this);
-        terminer();
+        final AccountDao dao = new AccountDao(this);
+        Async.run(this,
+                () -> isSignup() ? dao.signup(data, challengeId, code) : dao.login(challengeId, code),
+                pid -> terminer(),
+                this::erreurCode);
+    }
+
+    /** Erreurs du code : mauvais code (essais restants), expiré, trop d'essais. */
+    private boolean erreurCode(ApiException e) {
+        if (e.is("code_wrong")) {
+            btnVerify.setEnabled(true);
+            UiUtils.showFieldError(tilOtp, getString(R.string.otp_error_wrong, e.detailInt("attempts_left", 0)));
+            etOtp.selectAll();
+            return true;
+        }
+        if (e.is("code_expired")) {
+            bloquer(getString(R.string.otp_error_expired));
+            return true;
+        }
+        if (e.is("code_too_many_attempts")) {
+            bloquer(getString(R.string.otp_error_locked));
+            return true;
+        }
+        if (e.is("phone_already_registered")) {
+            bloquer(getString(R.string.phone_error_exists));
+            return true;
+        }
+        btnVerify.setEnabled(true);
+        return false;
     }
 
     /** Code expiré ou trop d'essais : il faut redemander un code. */
@@ -208,24 +214,6 @@ public class OtpActivity extends AppCompatActivity {
     }
 
     private void terminer() {
-        AccountDao dao = new AccountDao(this);
-        String userPid;
-        try {
-            if (isSignup()) {
-                userPid = dao.createAccount(data);
-            } else {
-                userPid = dao.findUserPidByPhone(phone);
-                dao.touchLastActive(userPid);
-            }
-        } catch (Exception e) {
-            Log.e("CHIFAA", "Création / connexion impossible", e);
-            Toast.makeText(this, R.string.error_generic, Toast.LENGTH_LONG).show();
-            btnVerify.setEnabled(true);
-            return;
-        }
-
-        new SessionManager(this).login(userPid);
-
         // On vide la pile : le bouton retour ne ramène plus à l'inscription
         Intent intent = new Intent(this, HomeActivity.class);
         intent.putExtra(HomeActivity.EXTRA_NEW_ACCOUNT, isSignup());

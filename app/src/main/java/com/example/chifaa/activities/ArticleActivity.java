@@ -5,9 +5,9 @@ import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.chifaa.R;
+import com.example.chifaa.utils.ChifaaActivity;
 import com.example.chifaa.database.KbDao;
 import com.example.chifaa.models.KbItem;
 import com.example.chifaa.utils.AppConstants;
@@ -20,7 +20,7 @@ import com.example.chifaa.utils.UiUtils;
  * Fiche détaillée (M4) : titre, texte, source, date de revue, niveau de preuve.
  * La fiche est marquée "consultée" (lecture hors ligne).
  */
-public class ArticleActivity extends AppCompatActivity {
+public class ArticleActivity extends ChifaaActivity {
 
     public static final String EXTRA_CONTENT_ID = "content_id";
 

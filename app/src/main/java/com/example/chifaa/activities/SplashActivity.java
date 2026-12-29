@@ -12,23 +12,21 @@ import android.view.animation.Animation;
 import android.view.animation.AnimationUtils;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.chifaa.R;
+import com.example.chifaa.utils.ChifaaActivity;
 import com.example.chifaa.database.DatabaseHelper;
-import com.example.chifaa.dataset.DemoDataLoader;
 import com.example.chifaa.utils.SessionManager;
 
 /**
  * Écran de démarrage :
  *  1. affiche le logo avec une animation ;
- *  2. crée/ouvre la base SQLite (les 23 tables sont créées au tout premier lancement)
- *     et charge automatiquement le jeu de données fictif s'il n'est pas encore là (étape 10),
- *     en arrière-plan pour ne pas bloquer l'affichage ;
+ *  2. ouvre la copie hors ligne SQLite (fiches, annuaire, modules du jeu) et la synchronise
+ *     avec l'API si le serveur est joignable, en arrière-plan pour ne pas bloquer l'affichage ;
  *  3. redirige vers l'espace connecté, l'onboarding (première fois) ou l'accueil.
  */
 @SuppressLint("CustomSplashScreen")
-public class SplashActivity extends AppCompatActivity {
+public class SplashActivity extends ChifaaActivity {
 
     private static final String TAG = "CHIFAA";
     private static final long SPLASH_DELAY_MS = 1800;
@@ -69,8 +67,7 @@ public class SplashActivity extends AppCompatActivity {
         // la base est prête ET que l'animation a duré au moins SPLASH_DELAY_MS
         final long start = System.currentTimeMillis();
         new Thread(() -> {
-            initialiserBase();
-            new DemoDataLoader(getApplicationContext()).ensureLoaded();
+            initialiserBase();   // la synchronisation avec l'API se fait en arrière-plan (ChifaaApp)
             long remaining = SPLASH_DELAY_MS - (System.currentTimeMillis() - start);
             if (!destroyed) handler.postDelayed(goNext, Math.max(0, remaining));
         }).start();
@@ -89,7 +86,7 @@ public class SplashActivity extends AppCompatActivity {
         try {
             DatabaseHelper db = DatabaseHelper.getInstance(this);
             int nbTables = db.countTables();
-            Log.i(TAG, "Base SQLite prête : " + nbTables + " tables");
+            Log.i(TAG, "Copie hors ligne SQLite prête : " + nbTables + " tables (serveur : " + com.example.chifaa.BuildConfig.API_BASE_URL + ")");
         } catch (Exception e) {
             Log.e(TAG, "Erreur à la création de la base", e);
         }

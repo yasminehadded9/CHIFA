@@ -4,9 +4,9 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 
-import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.chifaa.R;
+import com.example.chifaa.utils.ChifaaActivity;
 import com.example.chifaa.models.SignupData;
 import com.example.chifaa.utils.AppConstants;
 import com.example.chifaa.utils.UiUtils;
@@ -19,7 +19,7 @@ import com.google.android.material.textfield.TextInputLayout;
  * Les trois champs sont obligatoires (NOT NULL dans la table users).
  * Le libellé choisi (français) est converti en code de base via AppConstants.
  */
-public class SignupProfileActivity extends AppCompatActivity {
+public class SignupProfileActivity extends ChifaaActivity {
 
     private SignupData data;
 

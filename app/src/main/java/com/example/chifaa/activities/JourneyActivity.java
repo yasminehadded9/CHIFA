@@ -9,13 +9,13 @@ import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.chifaa.R;
+import com.example.chifaa.utils.ChifaaActivity;
 import com.example.chifaa.database.HealthDao;
+import com.example.chifaa.network.Async;
 import com.example.chifaa.models.HealthProfile;
 import com.example.chifaa.utils.AppConstants;
-import com.example.chifaa.utils.SessionManager;
 import com.example.chifaa.utils.UiUtils;
 import com.example.chifaa.utils.ValidationUtils;
 import com.google.android.material.checkbox.MaterialCheckBox;
@@ -35,10 +35,9 @@ import java.util.List;
  *  - étape, ancienneté, année, fertilité : ce choix est enregistré comme NULL.
  * Chaque question doit recevoir une réponse (éventuellement "je préfère ne pas répondre").
  */
-public class JourneyActivity extends AppCompatActivity {
+public class JourneyActivity extends ChifaaActivity {
 
     private HealthDao dao;
-    private String userPid;
 
     private TextInputLayout tilCancer, tilPhase, tilBand, tilYear, tilFacility;
     private TextInputEditText etYear;
@@ -65,11 +64,6 @@ public class JourneyActivity extends AppCompatActivity {
         UiUtils.setupHeader(this, 0, R.string.journey_title, R.string.journey_subtitle);
 
         dao = new HealthDao(this);
-        userPid = new SessionManager(this).getUserPid();
-        if (userPid == null || !dao.hasHealthConsent(userPid)) {
-            finish(); // garde-fou : jamais d'accès sans consentement santé
-            return;
-        }
 
         tilCancer = findViewById(R.id.tilCancerType);
         tilPhase = findViewById(R.id.tilCarePhase);
@@ -85,7 +79,12 @@ public class JourneyActivity extends AppCompatActivity {
 
         creerPucesTraitements();
         brancherEcouteurs();
-        preRemplir(dao.getProfile(userPid));
+        // Le serveur refuse sans consentement santé (403) : garde-fou, l'écran se ferme
+        Async.run(this, () -> dao.getProfile(), this::preRemplir, e -> {
+            if (!e.is(HealthDao.CONSENT_REQUIRED)) return false;
+            finish();
+            return true;
+        });
     }
 
     // ============================================================ Construction
@@ -265,7 +264,6 @@ public class JourneyActivity extends AppCompatActivity {
 
         // 5. Conversion des choix en codes de base, puis enregistrement
         HealthProfile p = new HealthProfile();
-        p.userPid = userPid;
         p.cancerType = AppConstants.CANCER_TYPES[cancerIndex];
         p.carePhase = phaseIndex == PHASE_SKIP ? null : AppConstants.CARE_PHASES[phaseIndex];
         p.diagnosisPeriodBand = bandIndex == BAND_SKIP ? null : AppConstants.DIAGNOSIS_BANDS[bandIndex];
@@ -275,8 +273,9 @@ public class JourneyActivity extends AppCompatActivity {
         p.fertilityInterest = fertilityId == R.id.rbFertilityYes ? Boolean.TRUE
                 : fertilityId == R.id.rbFertilityNo ? Boolean.FALSE : null;
 
-        dao.saveProfile(p);
-        Toast.makeText(this, R.string.journey_saved, Toast.LENGTH_SHORT).show();
-        finish();
+        Async.exec(this, () -> dao.saveProfile(p), () -> {
+            Toast.makeText(this, R.string.journey_saved, Toast.LENGTH_SHORT).show();
+            finish();
+        });
     }
 }

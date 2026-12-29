@@ -7,10 +7,11 @@ import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.chifaa.R;
+import com.example.chifaa.utils.ChifaaActivity;
 import com.example.chifaa.database.AccountDao;
+import com.example.chifaa.network.Async;
 import com.example.chifaa.models.SignupData;
 import com.example.chifaa.utils.UiUtils;
 import com.example.chifaa.utils.ValidationUtils;
@@ -22,7 +23,7 @@ import com.google.android.material.textfield.TextInputLayout;
  *  - MODE_SIGNUP : inscription, étape 4 (numéro + surnom facultatif) ;
  *  - MODE_LOGIN  : connexion (numéro seul).
  */
-public class PhoneActivity extends AppCompatActivity {
+public class PhoneActivity extends ChifaaActivity {
 
     public static final String EXTRA_MODE = "mode";
     public static final String MODE_SIGNUP = "signup";
@@ -110,29 +111,44 @@ public class PhoneActivity extends AppCompatActivity {
             if (displayName.isEmpty()) displayName = null;
         }
 
-        // 3. Contrôle en base : le compte doit exister (connexion) ou non (inscription)
-        AccountDao dao = new AccountDao(this);
-        boolean exists = dao.phoneExists(phone);
-        if (isSignup() && exists) {
-            UiUtils.showFieldError(tilPhone, getString(R.string.phone_error_exists));
-            return;
-        }
-        if (!isSignup() && !exists) {
-            UiUtils.showFieldError(tilPhone, getString(R.string.phone_error_unknown));
-            return;
-        }
-
+        // 3. Demande du code au serveur : il vérifie que le compte existe (connexion) ou non (inscription)
         UiUtils.hideKeyboard(this);
-
-        Intent intent = new Intent(this, OtpActivity.class);
-        intent.putExtra(EXTRA_MODE, mode);
-        intent.putExtra(OtpActivity.EXTRA_PHONE, phone);
-        if (isSignup()) {
-            data.phone = phone;
-            data.displayName = displayName;
-            intent.putExtra(SignupData.EXTRA, data);
-        }
-        startActivity(intent);
+        final String phoneFinal = phone;
+        final String nameFinal = displayName;
+        final View button = findViewById(R.id.btnSendCode);
+        if (button != null) button.setEnabled(false);
+        Async.run(this,
+                () -> new AccountDao(this).requestCode(phoneFinal, isSignup() ? "signup" : "login"),
+                challenge -> {
+                    if (button != null) button.setEnabled(true);
+                    Intent intent = new Intent(this, OtpActivity.class);
+                    intent.putExtra(EXTRA_MODE, mode);
+                    intent.putExtra(OtpActivity.EXTRA_PHONE, phoneFinal);
+                    intent.putExtra(OtpActivity.EXTRA_CHALLENGE_ID, challenge.id);
+                    intent.putExtra(OtpActivity.EXTRA_SIMULATED_CODE, challenge.simulatedCode);
+                    if (isSignup()) {
+                        data.phone = phoneFinal;
+                        data.displayName = nameFinal;
+                        intent.putExtra(SignupData.EXTRA, data);
+                    }
+                    startActivity(intent);
+                },
+                e -> {
+                    if (button != null) button.setEnabled(true);
+                    if (e.is("phone_already_registered")) {
+                        UiUtils.showFieldError(tilPhone, getString(R.string.phone_error_exists));
+                        return true;
+                    }
+                    if (e.is("no_account")) {
+                        UiUtils.showFieldError(tilPhone, getString(R.string.phone_error_unknown));
+                        return true;
+                    }
+                    if (e.is("resend_too_soon")) {
+                        UiUtils.showFieldError(tilPhone, getString(R.string.otp_resend_wait, e.detailInt("retry_after", 30)));
+                        return true;
+                    }
+                    return false;
+                });
     }
 
     /** Bouton "Créer un compte" (mode connexion). */

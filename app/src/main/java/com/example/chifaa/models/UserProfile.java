@@ -9,4 +9,6 @@ public class UserProfile {
     public String preferredLanguage;  // code, ex. "French"
     public String registrationDate;   // "YYYY-MM-DD"
     public String displayName;        // null si non renseigné
+    /** Finalités dont le consentement est actif (Given). */
+    public java.util.List<String> givenConsents = new java.util.ArrayList<>();
 }

@@ -4,16 +4,16 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 
-import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.chifaa.R;
+import com.example.chifaa.utils.ChifaaActivity;
 import com.example.chifaa.backoffice.StaffLoginActivity;
 
 /**
  * Écran d'accueil : point de départ vers l'inscription, la connexion
  * ou l'espace équipe (back-office, étape 9).
  */
-public class WelcomeActivity extends AppCompatActivity {
+public class WelcomeActivity extends ChifaaActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {

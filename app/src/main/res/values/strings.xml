@@ -772,7 +772,7 @@
     <string name="bo_ds_confirm_message">200 utilisatrices fictives, leurs consentements, leurs bilans, plus de 500 messages, des alertes, des réponses à l\'enquête et 26 fiches seront ajoutés. Le chargement ne se fait qu\'une fois.</string>
     <string name="bo_ds_loading">Chargement en cours…</string>
     <string name="bo_ds_loaded">Le jeu de données fictif est chargé.</string>
-    <string name="bo_ds_not_loaded">Le chargement automatique n\'a pas abouti : vous pouvez le relancer ici.</string>
+    <string name="bo_ds_not_loaded">Volumes incomplets : relancez le serveur avec SEED_DEMO_DATA=true (voir README).</string>
     <string name="bo_ds_done_fmt">Chargé : %1$d utilisatrices, %2$d messages, %3$d fiches ajoutées.</string>
     <string name="bo_ds_error">Le chargement a échoué : la base n\'a pas été modifiée.</string>
     <string name="bo_tile_content_write">Rédaction des fiches</string>
@@ -887,4 +887,78 @@
         <item quantity="one">%d effet</item>
         <item quantity="other">%d effets</item>
     </plurals>
+    <string name="error_password_long">Mot de passe trop long (72 octets au plus ; les lettres accentuées comptent double).</string>
+
+    <!-- ===== Finitions : taille du texte, rôles complémentaires ===== -->
+    <string name="profile_section_text_size">TAILLE DU TEXTE</string>
+    <string name="profile_text_size_text">Agrandit le texte de toute l\'application, en plus du réglage du téléphone.</string>
+    <string name="text_size_sample">Aa</string>
+    <string name="text_size_normal">Normal</string>
+    <string name="text_size_large">Grand</string>
+    <string name="text_size_xlarge">Très grand</string>
+    <string name="bo_tile_review">Évaluation des réponses</string>
+    <string name="bo_tile_review_sub">Relire les réponses du compagnon</string>
+    <string name="bo_tile_game">Modules du jeu</string>
+    <string name="bo_tile_game_sub">Activer, suivre les scores</string>
+    <string name="bo_tile_consents">Consentements</string>
+    <string name="bo_tile_consents_sub">Registre par finalité</string>
+    <string name="bo_tile_identity">Identités</string>
+    <string name="bo_tile_identity_sub">Accès motivé et journalisé</string>
+    <string name="review_title">Évaluation des réponses</string>
+    <string name="review_subtitle">Réponses du compagnon, sans l\'identité des utilisatrices. Touchez une carte pour donner votre avis clinique.</string>
+    <string name="review_filter_todo">À évaluer</string>
+    <string name="review_filter_done">Déjà évaluées</string>
+    <string name="review_summary_fmt">Adaptées : %1$d · À améliorer : %2$d · Inadaptées : %3$d</string>
+    <string name="review_empty_todo">Aucune réponse à évaluer.</string>
+    <string name="review_empty_done">Aucune réponse évaluée pour l\'instant.</string>
+    <string name="review_user_note_fmt">note de l\'utilisatrice %1$d/5</string>
+    <string name="review_no_question">(question introuvable)</string>
+    <string name="review_dialog_title">Votre évaluation</string>
+    <string name="verdict_appropriate">Adaptée</string>
+    <string name="verdict_improve">À améliorer</string>
+    <string name="verdict_inappropriate">Inadaptée</string>
+    <string name="review_comment">Commentaire</string>
+    <string name="review_comment_helper">Obligatoire si la réponse est à améliorer ou inadaptée.</string>
+    <string name="error_verdict">Choisissez un verdict.</string>
+    <string name="error_review_comment_required">Expliquez ce qui doit être corrigé.</string>
+    <string name="error_review_comment_long">300 caractères au maximum.</string>
+    <string name="game_admin_title">Modules du jeu</string>
+    <string name="game_admin_subtitle">Un module désactivé n\'apparaît plus dans le jeu. Les parties déjà jouées sont gardées.</string>
+    <string name="game_admin_active">Module actif</string>
+    <string name="game_admin_on">Actif</string>
+    <string name="game_admin_off">Désactivé</string>
+    <string name="game_admin_players_fmt">%1$d joueuses · %2$d parties terminées</string>
+    <string name="game_admin_scores_fmt">Score moyen : %1$s avant → %2$s après</string>
+    <string name="game_admin_small_fmt">Moins de %1$d joueuses : chiffres masqués.</string>
+    <string name="consents_title">Registre des consentements</string>
+    <string name="consents_subtitle">Nombre de consentements par finalité et par statut. Aucun nom, aucun numéro.</string>
+    <string name="consents_line_fmt">Donnés : %1$d · Retirés : %2$d · Expirés : %3$d</string>
+    <string name="consents_note">Un consentement retiré reste dans le registre (avec sa date de retrait) : c\'est la preuve demandée en cas d\'audit.</string>
+    <string name="identity_title">Identités</string>
+    <string name="identity_subtitle">Retrouver le numéro d\'une utilisatrice à partir de son pseudonyme.</string>
+    <string name="identity_warning">Accès réservé au responsable des données. Chaque consultation est inscrite dans le journal d\'accès avec son motif. Ne recopiez pas le numéro ailleurs.</string>
+    <string name="identity_pseudonym_hint">Pseudonyme</string>
+    <string name="identity_pseudonym_helper">Au moins les 8 premiers caractères, comme dans les demandes et les alertes.</string>
+    <string name="identity_lookup">Consulter</string>
+    <string name="identity_purpose_title">Motif de la consultation</string>
+    <string name="identity_purpose_text">Pourquoi avez-vous besoin de cette identité ?</string>
+    <string name="identity_purpose_support">Accompagnement (demande de l\'utilisatrice)</string>
+    <string name="identity_purpose_safety">Suivi de sécurité (alerte de détresse)</string>
+    <string name="identity_purpose_audit">Audit</string>
+    <string name="error_identity_purpose">Choisissez un motif.</string>
+    <string name="error_pseudonym_short">Saisissez au moins 8 caractères.</string>
+    <string name="error_pseudonym_unknown">Aucun compte (ou plusieurs) ne correspond. Saisissez plus de caractères.</string>
+    <string name="identity_pid_fmt">Pseudonyme : %1$s</string>
+    <string name="identity_phone_fmt">Téléphone : %1$s</string>
+    <string name="identity_name_fmt">Prénom : %1$s</string>
+    <string name="identity_none">Aucune identité enregistrée pour ce compte.</string>
+    <string name="identity_key_error">Impossible de déchiffrer sur cet appareil (clé absente).</string>
+    <string name="identity_consents">Consentements</string>
+
+    <!-- Serveur API -->
+    <string name="api_session_expired">Votre session a expiré : reconnectez-vous.</string>
+    <string name="api_certificate_missing">Certificat du serveur absent dans l\'appli : lancez « docker compose up » puis recompilez (voir README).</string>
+    <string name="api_unreachable">Serveur CHIFAA injoignable. Vérifiez votre connexion puis réessayez.</string>
+    <string name="api_health_consent_required">Activez d\'abord le consentement « Données de santé » (Mes données).</string>
+    <string name="api_too_many">Trop de demandes : patientez quelques secondes puis réessayez.</string>
 </resources>

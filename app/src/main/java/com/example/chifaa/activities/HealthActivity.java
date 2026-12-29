@@ -9,21 +9,21 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.chifaa.R;
-import com.example.chifaa.database.MyDataDao;
+import com.example.chifaa.utils.ChifaaActivity;
 import com.example.chifaa.utils.DoctorSummaryPdf;
 import com.example.chifaa.utils.BottomNav;
 import com.example.chifaa.adapters.CheckinAdapter;
 import com.example.chifaa.database.HealthDao;
+import com.example.chifaa.network.ApiException;
+import com.example.chifaa.network.Async;
 import com.example.chifaa.models.Checkin;
 import com.example.chifaa.models.HealthProfile;
 import com.example.chifaa.utils.AppConstants;
 import com.example.chifaa.utils.LabelUtils;
-import com.example.chifaa.utils.SessionManager;
 import com.example.chifaa.utils.UiUtils;
 import com.example.chifaa.views.SideEffectsChartView;
 import com.google.android.material.button.MaterialButton;
@@ -36,7 +36,7 @@ import java.util.List;
  * Espace santé (module M3). Accessible UNIQUEMENT avec le consentement santé.
  * Affiche : résumé du parcours, bilans (graphique + historique), fertilité.
  */
-public class HealthActivity extends AppCompatActivity implements CheckinAdapter.OnCheckinLongClickListener {
+public class HealthActivity extends ChifaaActivity implements CheckinAdapter.OnCheckinLongClickListener {
 
     /** Résumé PDF « pour mon médecin » : l'utilisatrice choisit où enregistrer le fichier. */
     private androidx.activity.result.ActivityResultLauncher<String> pdfLauncher;
@@ -45,7 +45,7 @@ public class HealthActivity extends AppCompatActivity implements CheckinAdapter.
     private static final int CHART_MAX_BARS = 7;
 
     private HealthDao dao;
-    private String userPid;
+    private boolean refused;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -58,26 +58,32 @@ public class HealthActivity extends AppCompatActivity implements CheckinAdapter.
         UiUtils.setupHeader(this, 0, R.string.health_title, R.string.health_subtitle);
 
         dao = new HealthDao(this);
-        userPid = new SessionManager(this).getUserPid();
-
-        // Garde-fou : sans consentement santé, on n'affiche rien
-        if (userPid == null || !dao.hasHealthConsent(userPid)) {
-            refuserAcces();
-        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         BottomNav.select(this, R.id.nav_health);
-        if (userPid == null || !dao.hasHealthConsent(userPid)) return;
-        HealthProfile profile = dao.getProfile(userPid);
-        afficherParcours(profile);
-        afficherBilans(dao.getCheckins(userPid));
-        afficherFertilite(profile);
+        if (refused) return;
+        // Le SERVEUR refuse la lecture sans consentement santé (403) : on n'affiche alors rien
+        Async.run(this, () -> new Object[]{dao.getProfile(), dao.getCheckins()}, r -> {
+            HealthProfile profile = (HealthProfile) r[0];
+            @SuppressWarnings("unchecked") List<Checkin> checkins = (List<Checkin>) r[1];
+            afficherParcours(profile);
+            afficherBilans(checkins);
+            afficherFertilite(profile);
+        }, this::siConsentementManquant);
+    }
+
+    /** Erreur 403 health_consent_required : message et fermeture de l'écran. */
+    private boolean siConsentementManquant(ApiException e) {
+        if (!e.is(HealthDao.CONSENT_REQUIRED)) return false;
+        refuserAcces();
+        return true;
     }
 
     private void refuserAcces() {
+        refused = true;
         new MaterialAlertDialogBuilder(this)
                 .setIcon(R.drawable.ic_lock)
                 .setTitle(R.string.health_no_consent_title)
@@ -184,9 +190,13 @@ public class HealthActivity extends AppCompatActivity implements CheckinAdapter.
                 .setPositiveButton(R.string.health_delete, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
-                        dao.deleteCheckin(userPid, checkin.checkinId);
-                        Toast.makeText(HealthActivity.this, R.string.health_deleted, Toast.LENGTH_SHORT).show();
-                        afficherBilans(dao.getCheckins(userPid));
+                        Async.run(HealthActivity.this, () -> {
+                            dao.deleteCheckin(checkin.checkinId);
+                            return dao.getCheckins();
+                        }, checkins -> {
+                            Toast.makeText(HealthActivity.this, R.string.health_deleted, Toast.LENGTH_SHORT).show();
+                            afficherBilans(checkins);
+                        }, HealthActivity.this::siConsentementManquant);
                     }
                 })
                 .show();
@@ -231,23 +241,21 @@ public class HealthActivity extends AppCompatActivity implements CheckinAdapter.
 
     /** android:onClick « Résumé pour mon médecin (PDF) ». */
     public void exporterPdf(View v) {
-        String pid = new SessionManager(this).getUserPid();
-        if (pid == null || !new HealthDao(this).hasHealthConsent(pid)) {
-            Toast.makeText(this, R.string.pdf_needs_consent, Toast.LENGTH_LONG).show();
-            return;
-        }
-        pdfLauncher.launch(DoctorSummaryPdf.fileName());
+        Async.run(this, () -> dao.hasHealthConsent(), consent -> {
+            if (consent) pdfLauncher.launch(DoctorSummaryPdf.fileName());
+            else Toast.makeText(this, R.string.pdf_needs_consent, Toast.LENGTH_LONG).show();
+        });
     }
 
-    private void enregistrerPdf(android.net.Uri uri) {
+    private void enregistrerPdf(final android.net.Uri uri) {
         if (uri == null) return;   // annulé
-        String pid = new SessionManager(this).getUserPid();
-        try (java.io.OutputStream out = getContentResolver().openOutputStream(uri)) {
-            DoctorSummaryPdf.write(this, pid, out);
-            new MyDataDao(this).logExport(pid, "PDF (résumé pour le médecin)");
-            Toast.makeText(this, R.string.pdf_saved, Toast.LENGTH_LONG).show();
-        } catch (Exception e) {
-            Toast.makeText(this, R.string.pdf_error, Toast.LENGTH_LONG).show();
-        }
+        Async.exec(this, () -> {
+            try (java.io.OutputStream out = getContentResolver().openOutputStream(uri)) {
+                DoctorSummaryPdf.write(this, out);
+            }
+        }, () -> Toast.makeText(this, R.string.pdf_saved, Toast.LENGTH_LONG).show(), e -> {
+            Toast.makeText(this, e.isNetwork() ? Async.message(this, e) : getString(R.string.pdf_error), Toast.LENGTH_LONG).show();
+            return true;
+        });
     }
 }

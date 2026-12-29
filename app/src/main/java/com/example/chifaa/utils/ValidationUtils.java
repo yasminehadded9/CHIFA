@@ -204,15 +204,19 @@ public final class ValidationUtils {
         return LoginResult.OK;
     }
 
-    public enum PasswordResult { OK, EMPTY, TOO_SHORT, NO_UPPER, NO_LOWER, NO_DIGIT, MISMATCH }
+    public enum PasswordResult { OK, EMPTY, TOO_SHORT, TOO_LONG, NO_UPPER, NO_LOWER, NO_DIGIT, MISMATCH }
 
     public static final int PASSWORD_MIN = 10;
+    /** Limite de bcrypt (72 octets), appliquée aussi par le serveur. */
+    public static final int PASSWORD_MAX_BYTES = 72;
 
-    /** Mot de passe fort : 10 caractères, une majuscule, une minuscule, un chiffre, confirmation identique. */
+    /** Mot de passe fort : 10 caractères (72 octets au plus), une majuscule, une minuscule, un chiffre, confirmation identique. */
     public static PasswordResult validateStaffPassword(String password, String confirmation) {
         String p = password == null ? "" : password;
         if (p.isEmpty()) return PasswordResult.EMPTY;
         if (p.length() < PASSWORD_MIN) return PasswordResult.TOO_SHORT;
+        // bcrypt ignore tout ce qui dépasse 72 octets (les lettres accentuées comptent double)
+        if (p.getBytes(java.nio.charset.StandardCharsets.UTF_8).length > PASSWORD_MAX_BYTES) return PasswordResult.TOO_LONG;
         if (!p.matches("(?s).*[A-Z].*")) return PasswordResult.NO_UPPER;
         if (!p.matches("(?s).*[a-z].*")) return PasswordResult.NO_LOWER;
         if (!p.matches("(?s).*\\d.*")) return PasswordResult.NO_DIGIT;

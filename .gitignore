@@ -9,3 +9,13 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Serveur : dépendances et SECRETS (jamais dans le dépôt)
+server/node_modules/
+server/secrets/
+server/.env
+*.pem
+*.key
+.env
+# Certificat public du serveur, propre à chaque poste (créé au premier lancement du serveur)
+app/src/main/assets/chifaa_api_cert.pem

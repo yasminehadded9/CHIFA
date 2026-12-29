@@ -91,5 +91,8 @@ public class ResourceConsistencyTest {
         // v5 : 5 humeurs (1..5) et 4 niveaux d'intensité (0..3)
         check("moods", new String[]{"1", "2", "3", "4", "5"}, 0);
         check("intensities", new String[]{"0", "1", "2", "3"}, 0);
+        // Finitions : registre des consentements (responsable des données)
+        check("consent_purposes", AppConstants.CONSENT_PURPOSES, 0);
+        check("consent_statuses", AppConstants.CONSENT_STATUSES, 0);
     }
 }

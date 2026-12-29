@@ -6,10 +6,10 @@ import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.example.chifaa.R;
+import com.example.chifaa.utils.ChifaaActivity;
 import com.example.chifaa.adapters.OnboardingAdapter;
 import com.example.chifaa.models.OnboardingItem;
 import com.example.chifaa.utils.SessionManager;
@@ -22,7 +22,7 @@ import java.util.List;
  * Présentation de l'application en 3 pages (affichée une seule fois).
  * Les boutons appellent passer() et suivant() via android:onClick (comme en TP).
  */
-public class OnboardingActivity extends AppCompatActivity {
+public class OnboardingActivity extends ChifaaActivity {
 
     private ViewPager2 viewPager;
     private LinearLayout dotsLayout;

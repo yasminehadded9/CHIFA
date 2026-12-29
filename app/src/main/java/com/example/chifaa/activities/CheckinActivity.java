@@ -6,14 +6,14 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.chifaa.R;
+import com.example.chifaa.utils.ChifaaActivity;
 import com.example.chifaa.database.HealthDao;
+import com.example.chifaa.network.Async;
 import com.example.chifaa.utils.AppConstants;
 import com.example.chifaa.utils.DateUtils;
 import com.example.chifaa.utils.LabelUtils;
-import com.example.chifaa.utils.SessionManager;
 import com.example.chifaa.utils.UiUtils;
 import com.example.chifaa.utils.ValidationUtils;
 import com.example.chifaa.utils.MoodPicker;
@@ -42,10 +42,9 @@ import java.util.TimeZone;
  * humeur obligatoire (1 à 5) ; chaque effet a une intensité de 0 (aucun, par défaut) à 3 (fort).
  * Tous les effets à « Aucun » = « aucun effet ressenti ».
  */
-public class CheckinActivity extends AppCompatActivity {
+public class CheckinActivity extends ChifaaActivity {
 
     private HealthDao dao;
-    private String userPid;
 
     private TextInputLayout tilDate;
     private TextInputEditText etDate;
@@ -66,11 +65,6 @@ public class CheckinActivity extends AppCompatActivity {
         UiUtils.setupHeader(this, 0, R.string.checkin_title, R.string.checkin_subtitle);
 
         dao = new HealthDao(this);
-        userPid = new SessionManager(this).getUserPid();
-        if (userPid == null || !dao.hasHealthConsent(userPid)) {
-            finish();
-            return;
-        }
 
         tilDate = findViewById(R.id.tilDate);
         etDate = findViewById(R.id.etDate);
@@ -161,9 +155,7 @@ public class CheckinActivity extends AppCompatActivity {
                 dateError = getString(R.string.error_checkin_date_old);
                 break;
             default:
-                if (dao.checkinExists(userPid, selectedDate)) {
-                    dateError = getString(R.string.error_checkin_exists);
-                }
+                break;   // un bilan existe déjà ce jour-là : vérifié par le serveur (409)
         }
         if (dateError != null) {
             UiUtils.showFieldError(tilDate, dateError);
@@ -186,8 +178,23 @@ public class CheckinActivity extends AppCompatActivity {
             int level = intensite(i);
             if (level > 0) intensities.put(AppConstants.SIDE_EFFECTS[i], level);
         }
-        dao.addCheckin(userPid, selectedDate, intensities, mood);
-        Toast.makeText(this, R.string.checkin_saved, Toast.LENGTH_SHORT).show();
-        finish();
+        final View save = findViewById(R.id.btnSaveCheckin);
+        if (save != null) save.setEnabled(false);
+        Async.exec(this, () -> dao.addCheckin(selectedDate, intensities, mood), () -> {
+            Toast.makeText(this, R.string.checkin_saved, Toast.LENGTH_SHORT).show();
+            finish();
+        }, e -> {
+            if (save != null) save.setEnabled(true);
+            if (e.is("checkin_exists")) {
+                UiUtils.showFieldError(tilDate, getString(R.string.error_checkin_exists));
+                return true;
+            }
+            if (e.is(HealthDao.CONSENT_REQUIRED)) {
+                Toast.makeText(this, R.string.api_health_consent_required, Toast.LENGTH_LONG).show();
+                finish();
+                return true;
+            }
+            return false;
+        });
     }
 }

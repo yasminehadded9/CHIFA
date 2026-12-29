@@ -7,11 +7,11 @@ import android.text.TextWatcher;
 import android.view.View;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.chifaa.R;
+import com.example.chifaa.utils.ChifaaActivity;
 import com.example.chifaa.adapters.KbAdapter;
 import com.example.chifaa.database.KbDao;
 import com.example.chifaa.models.KbItem;
@@ -33,7 +33,7 @@ import java.util.Set;
  * Filtres combinables : mot-clé + sujet + langue + "déjà consultées".
  * La liste se met à jour à chaque changement de filtre.
  */
-public class LibraryActivity extends AppCompatActivity implements KbAdapter.OnItemClickListener {
+public class LibraryActivity extends ChifaaActivity implements KbAdapter.OnItemClickListener {
 
     /** Sujet IMPOSÉ (ex. "Fertility" depuis l'Espace santé) : la liste ne montre que ce sujet. */
     public static final String EXTRA_TOPIC = "topic";

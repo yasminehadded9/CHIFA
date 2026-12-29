@@ -263,6 +263,75 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- ===================== TAILLE DU TEXTE (accessibilité) ===================== -->
+            <TextView
+                style="@style/Chifaa.SectionTitle"
+                android:text="@string/profile_section_text_size" />
+
+            <com.google.android.material.card.MaterialCardView
+                style="@style/Chifaa.SectionCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="@dimen/space_m">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/profile_text_size_text"
+                        android:textAppearance="@style/TextAppearance.Chifaa.Caption" />
+
+                    <com.google.android.material.button.MaterialButtonToggleGroup
+                        android:id="@+id/toggleTextSize"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        app:selectionRequired="true"
+                        app:singleSelection="true">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnText0"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:contentDescription="@string/text_size_normal"
+                            android:minHeight="@dimen/touch_min"
+                            android:text="@string/text_size_sample"
+                            android:textAllCaps="false"
+                            android:textSize="14sp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnText1"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:contentDescription="@string/text_size_large"
+                            android:minHeight="@dimen/touch_min"
+                            android:text="@string/text_size_sample"
+                            android:textAllCaps="false"
+                            android:textSize="17sp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnText2"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:contentDescription="@string/text_size_xlarge"
+                            android:minHeight="@dimen/touch_min"
+                            android:text="@string/text_size_sample"
+                            android:textAllCaps="false"
+                            android:textSize="20sp" />
+                    </com.google.android.material.button.MaterialButtonToggleGroup>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- ===================== CONFIDENTIALITÉ ===================== -->
             <TextView
                 style="@style/Chifaa.SectionTitle"

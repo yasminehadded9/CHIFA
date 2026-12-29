@@ -289,4 +289,20 @@
         <item>Relâchez vos jambes et vos pieds. Sentez le contact avec le sol ou le lit.</item>
         <item>Parcourez tout votre corps une dernière fois. Restez simplement là, quelques instants.</item>
     </string-array>
+
+    <!-- ===== Registre des consentements (ordre = AppConstants.CONSENT_PURPOSES / CONSENT_STATUSES) ===== -->
+    <string-array name="consent_purposes">
+        <item>Utilisation du service</item>
+        <item>Données de santé</item>
+        <item>Réutilisation pour l\'entraînement de l\'IA</item>
+        <item>Entretien de recherche</item>
+        <item>Questionnaire</item>
+        <item>Test d\'utilisabilité</item>
+        <item>Enregistrement</item>
+    </string-array>
+    <string-array name="consent_statuses">
+        <item>Donné</item>
+        <item>Retiré</item>
+        <item>Expiré</item>
+    </string-array>
 </resources>

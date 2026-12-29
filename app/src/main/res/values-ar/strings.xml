@@ -737,7 +737,7 @@
     <string name="bo_ds_confirm_message">ستُضاف 200 مستخدمة وهمية وموافقاتهن وتقييماتهن وأكثر من 500 رسالة وتنبيهات وإجابات على الاستبيان و26 بطاقة. يتم التحميل مرة واحدة فقط.</string>
     <string name="bo_ds_loading">جارٍ التحميل…</string>
     <string name="bo_ds_loaded">تم تحميل مجموعة البيانات الوهمية.</string>
-    <string name="bo_ds_not_loaded">لم ينجح التحميل التلقائي: يمكنك إعادة تشغيله هنا.</string>
+    <string name="bo_ds_not_loaded">الكميات غير مكتملة: أعيدي تشغيل الخادم مع SEED_DEMO_DATA=true (انظري README).</string>
     <string name="bo_ds_done_fmt">تم التحميل: %1$d مستخدمة، %2$d رسالة، %3$d بطاقة مضافة.</string>
     <string name="bo_ds_error">فشل التحميل: لم تُعدَّل قاعدة البيانات.</string>
     <string name="bo_tile_content_write">تحرير البطاقات</string>
@@ -856,4 +856,78 @@
         <item quantity="many">%d عرضًا</item>
         <item quantity="other">%d عرض</item>
     </plurals>
+    <string name="error_password_long">كلمة المرور طويلة جدًا (72 بايت كحدّ أقصى؛ الحروف غير اللاتينية تُحسب مضاعفة).</string>
+
+    <!-- ===== Finitions : taille du texte, rôles complémentaires ===== -->
+    <string name="profile_section_text_size">حجم الخط</string>
+    <string name="profile_text_size_text">يكبّر نص التطبيق كله، إضافة إلى إعداد الهاتف.</string>
+    <string name="text_size_sample">أ</string>
+    <string name="text_size_normal">عادي</string>
+    <string name="text_size_large">كبير</string>
+    <string name="text_size_xlarge">كبير جدًا</string>
+    <string name="bo_tile_review">تقييم الإجابات</string>
+    <string name="bo_tile_review_sub">مراجعة إجابات المرافق</string>
+    <string name="bo_tile_game">وحدات اللعبة</string>
+    <string name="bo_tile_game_sub">التفعيل ومتابعة النتائج</string>
+    <string name="bo_tile_consents">الموافقات</string>
+    <string name="bo_tile_consents_sub">السجل حسب الغرض</string>
+    <string name="bo_tile_identity">الهويات</string>
+    <string name="bo_tile_identity_sub">وصول مبرَّر ومسجَّل</string>
+    <string name="review_title">تقييم الإجابات</string>
+    <string name="review_subtitle">إجابات المرافق دون هوية المستخدمات. المسي بطاقة لإبداء رأيك السريري.</string>
+    <string name="review_filter_todo">للتقييم</string>
+    <string name="review_filter_done">تم تقييمها</string>
+    <string name="review_summary_fmt">مناسبة: %1$d · تحتاج تحسينًا: %2$d · غير مناسبة: %3$d</string>
+    <string name="review_empty_todo">لا توجد إجابات للتقييم.</string>
+    <string name="review_empty_done">لم يتم تقييم أي إجابة بعد.</string>
+    <string name="review_user_note_fmt">تقييم المستخدمة %1$d/5</string>
+    <string name="review_no_question">(السؤال غير موجود)</string>
+    <string name="review_dialog_title">تقييمك</string>
+    <string name="verdict_appropriate">مناسبة</string>
+    <string name="verdict_improve">تحتاج تحسينًا</string>
+    <string name="verdict_inappropriate">غير مناسبة</string>
+    <string name="review_comment">تعليق</string>
+    <string name="review_comment_helper">إجباري إذا كانت الإجابة تحتاج تحسينًا أو غير مناسبة.</string>
+    <string name="error_verdict">اختاري تقييمًا.</string>
+    <string name="error_review_comment_required">وضّحي ما يجب تصحيحه.</string>
+    <string name="error_review_comment_long">300 حرف كحد أقصى.</string>
+    <string name="game_admin_title">وحدات اللعبة</string>
+    <string name="game_admin_subtitle">الوحدة المعطّلة لا تظهر في اللعبة. تُحفظ الجولات التي لُعبت.</string>
+    <string name="game_admin_active">وحدة مفعّلة</string>
+    <string name="game_admin_on">مفعّلة</string>
+    <string name="game_admin_off">معطّلة</string>
+    <string name="game_admin_players_fmt">%1$d لاعبة · %2$d جولة مكتملة</string>
+    <string name="game_admin_scores_fmt">المعدل: %1$s قبل ← %2$s بعد</string>
+    <string name="game_admin_small_fmt">أقل من %1$d لاعبات: الأرقام مخفية.</string>
+    <string name="consents_title">سجل الموافقات</string>
+    <string name="consents_subtitle">عدد الموافقات حسب الغرض والحالة. بلا أسماء ولا أرقام.</string>
+    <string name="consents_line_fmt">ممنوحة: %1$d · مسحوبة: %2$d · منتهية: %3$d</string>
+    <string name="consents_note">تبقى الموافقة المسحوبة في السجل (مع تاريخ السحب): وهذا هو الدليل المطلوب عند التدقيق.</string>
+    <string name="identity_title">الهويات</string>
+    <string name="identity_subtitle">إيجاد رقم مستخدمة انطلاقًا من اسمها المستعار.</string>
+    <string name="identity_warning">وصول مخصص لمسؤول البيانات. تُسجَّل كل استشارة في سجل الوصول مع سببها. لا تنسخي الرقم في مكان آخر.</string>
+    <string name="identity_pseudonym_hint">الاسم المستعار</string>
+    <string name="identity_pseudonym_helper">8 أحرف أولى على الأقل، كما في الطلبات والتنبيهات.</string>
+    <string name="identity_lookup">استشارة</string>
+    <string name="identity_purpose_title">سبب الاستشارة</string>
+    <string name="identity_purpose_text">لماذا تحتاجين هذه الهوية؟</string>
+    <string name="identity_purpose_support">مرافقة (طلب من المستخدمة)</string>
+    <string name="identity_purpose_safety">متابعة أمان (تنبيه ضيق)</string>
+    <string name="identity_purpose_audit">تدقيق</string>
+    <string name="error_identity_purpose">اختاري سببًا.</string>
+    <string name="error_pseudonym_short">أدخلي 8 أحرف على الأقل.</string>
+    <string name="error_pseudonym_unknown">لا يوجد حساب (أو يوجد أكثر من حساب) مطابق. أدخلي أحرفًا أكثر.</string>
+    <string name="identity_pid_fmt">الاسم المستعار: %1$s</string>
+    <string name="identity_phone_fmt">الهاتف: %1$s</string>
+    <string name="identity_name_fmt">الاسم: %1$s</string>
+    <string name="identity_none">لا توجد هوية مسجلة لهذا الحساب.</string>
+    <string name="identity_key_error">تعذّر فك التشفير على هذا الجهاز (المفتاح غير موجود).</string>
+    <string name="identity_consents">الموافقات</string>
+
+    <!-- Serveur API -->
+    <string name="api_session_expired">انتهت صلاحية جلستك: يُرجى تسجيل الدخول من جديد.</string>
+    <string name="api_certificate_missing">شهادة الخادم غير موجودة في التطبيق: شغّلي « docker compose up » ثم أعيدي البناء (انظري README).</string>
+    <string name="api_unreachable">تعذّر الاتصال بخادم شفاء. تحقّقي من الاتصال ثم أعيدي المحاولة.</string>
+    <string name="api_health_consent_required">فعّلي أولًا الموافقة على « البيانات الصحية » (بياناتي).</string>
+    <string name="api_too_many">طلبات كثيرة: انتظري بضع ثوانٍ ثم أعيدي المحاولة.</string>
 </resources>

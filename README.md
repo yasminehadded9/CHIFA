@@ -1,8 +1,145 @@
-# CHIFAA : application mobile (Android · Java · SQLite)
+# CHIFAA : application mobile Android + serveur API + base PostgreSQL
 
 Compagnon pour les femmes touchées par le cancer du sein. Projet étudiant : **toutes les données sont fictives**.
 
-## Améliorations : navigation, « Aujourd'hui », bilans enrichis, bien-être, résumé PDF
+## Architecture
+
+```
+ Téléphone Android (Java)                     PC (Docker)
+ ┌─────────────────────────────┐   HTTPS    ┌──────────────────────────┐      ┌──────────────────┐
+ │ Écrans M1–M9 et B1–B7       │  (TLS 1.2+ │ API REST  Node.js/Express │ SQL  │ PostgreSQL 16    │
+ │ DAO -> ApiClient (jetons)   │ ─────────► │ droits + consentement     │ ───► │ base centrale    │
+ │ SQLite : copie HORS LIGNE   │  certificat│ vérifiés à CHAQUE requête │      │ 25 tables        │
+ │ (fiches, annuaire, modules) │  épinglé   │ journal d'accès automatique│      │ (21 + 4 ext.)    │
+ └─────────────────────────────┘            └──────────────────────────┘      └──────────────────┘
+```
+
+- **PostgreSQL** est la base de données du projet : comptes, identités chiffrées, consentements, Espace santé, conversations, alertes, demandes, journal d'accès, équipe. Schéma : `server/db/schema.sql`.
+- **L'API** (`server/`) est le seul point d'accès à ces données. Elle contrôle **côté serveur**, pour chaque requête : le jeton (durée limitée), le rôle relu en base, le consentement santé ou enquête, les règles métier. Documentation : `server/openapi.yaml` (OpenAPI 3, aussi visible sur `https://localhost:8443/docs`).
+- **SQLite** reste sur le téléphone, mais seulement comme **copie hors ligne** des contenus publics : fiches validées, annuaire, modules du jeu. Aucune donnée personnelle n'y est gardée. La copie est mise à jour au démarrage et au retour du réseau (`CatalogSync`).
+
+## Ouvrir et lancer le projet
+
+### 1. Démarrer le serveur et la base (une commande)
+
+Prérequis : **Docker Desktop** (Windows) démarré.
+
+```bash
+cd C:\Users\ADMIN\AndroidStudioProjects\CHIFAA
+docker compose up --build
+```
+
+Au premier lancement (1 à 2 minutes) :
+1. le service `init` crée les secrets dans un volume Docker (mot de passe de la base, clés de chiffrement, clé des jetons, certificat HTTPS). **Aucun secret n'est dans le dépôt.** Il copie le certificat **public** dans `app/src/main/assets/chifaa_api_cert.pem` ;
+2. PostgreSQL démarre ;
+3. l'API crée le schéma et charge le jeu de données fictif (une seule fois), puis affiche `API prête sur https://localhost:8443`.
+
+Vérification : ouvrir `https://localhost:8443/docs` dans le navigateur (accepter l'avertissement : le certificat est auto-signé).
+
+Arrêter : `Ctrl+C` ou `docker compose down`. Les données restent dans le volume. Tout effacer et repartir de zéro : `docker compose down -v`.
+
+**Sans Docker** (PostgreSQL 16 et Node.js 22 installés sur Windows) : créer l'utilisateur et la base `chifaa`, copier `server/.env.example` en `server/.env` et le remplir, puis dans `server/` : `npm install`, `npm run init-secrets`, `npm start`.
+
+### 2. Lancer l'application
+
+1. Android Studio → **File › Open** → dossier `CHIFAA`, puis **Sync Project with Gradle Files**.
+2. Le serveur doit avoir tourné une fois avant la compilation : l'application n'accepte **que** ce certificat (épinglage). Sans lui, elle affiche « Certificat du serveur absent ».
+3. Démarrer l'émulateur, puis **Run ▶ app**. L'émulateur joint le serveur à l'adresse `https://10.0.2.2:8443`.
+
+**Téléphone réel** (câble USB) : `adb reverse tcp:8443 tcp:8443`, puis compiler avec l'adresse `localhost` : ajouter `chifaa.apiUrl=https://localhost:8443/api/v1` dans `gradle.properties` (ou `-Pchifaa.apiUrl=…`).
+
+Configuration : AGP 9.2.1 · Gradle 9.4.1 · compileSdk 36 · minSdk 26 · Java 11 · JDK 17 (fourni avec Android Studio).
+
+### Comptes de démonstration
+
+- **Utilisatrice** : « J'ai déjà un compte », numéro **39990001** (français), **39990005** (darija) ou **39990006** (arabe). Le code s'affiche dans le « SMS simulé » : c'est le serveur qui le génère et le vérifie (5 minutes, 3 essais).
+- **Équipe** : écran d'accueil → « Accès équipe CHIFAA ». Au tout premier lancement, l'écran **Initialisation** fait créer le compte administrateur avec un mot de passe choisi. L'administrateur crée ensuite les autres comptes (tuile **Comptes**). Le code de double authentification s'affiche aussi à l'écran (simulé).
+
+### Voir la base PostgreSQL (pgAdmin, DBeaver)
+
+Hôte `localhost`, port **5433**, base `chifaa`, utilisateur `chifaa`. Le mot de passe a été tiré au hasard au premier lancement :
+
+```bash
+docker compose exec api cat /run/chifaa-secrets/db_password
+```
+
+## Lancer les tests
+
+| Tests | Où | Comment | Prérequis |
+|---|---|---|---|
+| **Tests unitaires de l'API** (54) : règles de consentement, droits des 5 rôles sur les 13 droits, jetons et sessions, OTP, B1–B7, masquage < 5, journal d'accès, HTTPS, OpenAPI | `server/test` | `docker compose --profile test run --rm test` | Docker (base de test séparée, la base de démonstration n'est pas touchée) |
+| Tests unitaires de l’appli (91) : validations, compagnon et liste de détresse, droits, jeu, jeu de données, lecture des réponses JSON de l'API | `app/src/test` | Clic droit sur le dossier `test` → **Run 'Tests in …'** | Aucun |
+| **Tests d'interface** (Espresso) contre le vrai serveur : parcours 1 inscription, parcours 2 bilan, parcours 3 conversation avec détresse, règles de consentement | `app/src/androidTest` | Émulateur démarré, clic droit sur `androidTest` → **Run 'Tests in …'** | Serveur lancé (`docker compose up`) |
+
+En ligne de commande : `gradlew test` puis `gradlew connectedAndroidTest`.
+Le déroulé manuel des mêmes parcours, pour la soutenance, est dans `docs/CAHIER_DE_RECETTE.md`.
+
+## Sécurité (cahier des charges, section 6)
+
+| Exigence | Réalisation |
+|---|---|
+| HTTPS | API en HTTPS uniquement (TLS 1.2 minimum, HSTS). L'appli refuse le HTTP (`network_security_config`) et n'accepte que le certificat du serveur (épinglage) |
+| Mots de passe | bcrypt (coût 10), côté serveur ; 5 échecs → compte bloqué 5 min |
+| Jetons à durée limitée | jeton d'accès JWT de 15 min + jeton de renouvellement (rotation à chaque usage, seule son empreinte SHA-256 est en base). Équipe : session fermée après 15 min d'inactivité. Utilisatrice : 30 jours |
+| Contrôle des droits côté serveur | chaque route déclare son droit ; le rôle et l'état actif sont relus en base à chaque requête (matrice `server/src/lib/rights.js`) |
+| Consentement | aucune lecture ni écriture de santé sans consentement « Donné » (HTTP 403), idem pour l'enquête ; vérifié par l'API, pas par l'écran |
+| Données personnelles | téléphone et prénom chiffrés (AES-256-GCM) dans `identities`, jamais dans le profil ; recherche par empreinte HMAC-SHA256 ; texte du journal chiffré |
+| Journal d'accès | écrit automatiquement par le serveur ; ajout seul (déclencheurs PostgreSQL : UPDATE, DELETE et TRUNCATE refusés) |
+| Équipe | jamais supprimée (déclencheur) : désactivée |
+| Suppression d'un compte | en cascade, sauf consentements, demandes et alertes gardés sans lien (preuves) |
+| B7 | aucun chiffre pour un groupe de moins de 5 personnes : masqué **par le serveur** |
+| Hors ligne | fiches, annuaire et jeu lisibles sans réseau (copie SQLite), synchronisés au retour du réseau |
+| Secrets | aucun mot de passe ni clé dans le dépôt : créés au premier lancement dans un volume Docker (`.gitignore` exclut `server/secrets/`, `.env`, `*.pem`, `*.key`) |
+
+## Documentation
+
+| Fichier | Contenu |
+|---|---|
+| `server/openapi.yaml` | **Documentation de l'API** (OpenAPI 3) : 86 opérations, schémas, droits par rôle, codes d'erreur. Lisible sur `https://localhost:8443/docs` |
+| `server/db/schema.sql` | Script SQL PostgreSQL complet (tables, contraintes, déclencheurs, index) |
+| `docs/DICTIONNAIRE_DE_DONNEES.md` | Les 25 tables PostgreSQL colonne par colonne : type, clés, contraintes, description ; extensions signalées |
+| `docs/DOSSIER_DE_CONCEPTION.md` | Acteurs et cas d'utilisation, MCD et MLD (Mermaid), architecture (appli, API, PostgreSQL, copie SQLite) |
+| `docs/COUCHE_DE_DONNEES.md` | Correspondance entre les DAO de l'appli et les routes de l'API |
+| `docs/CAHIER_DE_RECETTE.md` | Scénarios de test manuels avec résultats attendus |
+| `docs/schema_chifaa_sqlite.sql` | Schéma de la copie hors ligne du téléphone (4 tables) |
+| `docs/FEUILLE_DE_ROUTE.md` | Étapes du projet |
+
+## Étape 11 : serveur API et base PostgreSQL
+
+- **Serveur** `server/` : Node.js 22, Express 5, pilote `pg`. Les réponses d'erreur ont toujours la même forme : `{ "error": { "code", "message", "details" } }`.
+- **Base** : 21 tables du catalogue et 4 tables d'extension signalées (`appointments`, `journal_entries`, `answer_reviews`, `auth_refresh_tokens`). Types du cahier des charges (UUID, TIMESTAMPTZ, DATE, BOOLEAN, BYTEA, NUMERIC). Identifiants `CS-#####` et `REQ-###` par séquences. Le script est rejouable sans perte.
+- **Jeu de données fictif** : le même générateur Java (`DemoDataset`, graine 20261126) est exporté en JSON (`server/tools/ExportSeed.java` → `server/db/seed/dataset.json`) et chargé par le serveur au premier démarrage. Volumes : 200 utilisatrices, 50 fiches, 30 services, 694 messages, 22 alertes.
+- **Compagnon** : l'analyse de chaque question (liste de détresse, posologie, diagnostic, recherche dans les fiches validées) est faite par le serveur, avec **la même liste de détresse** que l'appli (`CompanionKeywords`). Un message de détresse crée l'alerte de sécurité dans la même transaction que le message.
+- **Appli** : les DAO appellent l'API (`network/ApiClient`) hors du fil d'affichage (`network/Async`). Une session expirée renvoie à la connexion. Le code SMS et la double authentification restent simulés (le serveur renvoie le code, l'appli l'affiche).
+- **Base SQLite du téléphone : version 7**. Elle ne contient plus que la copie hors ligne. La mise à jour depuis une ancienne version supprime les anciennes tables personnelles du téléphone.
+
+**Non réalisé (optionnel ou hors périmètre)** : envoi réel de SMS (simulé), verrouillage de l'application par code ou biométrie, version iOS.
+
+## Historique des étapes (avant le serveur)
+
+> Jusqu'à l'étape 10b, toutes les données étaient dans SQLite sur le téléphone. Les sections ci-dessous décrivent cet historique. Depuis l'étape 11, les règles qu'elles citent (consentement, droits, journal, suppression, masquage) sont appliquées **par l'API sur PostgreSQL**. Les mots de passe sont hachés en bcrypt par le serveur ; PBKDF2 et jBCrypt ne sont plus dans l'appli.
+
+### Étape 10b : finitions (qualité, accessibilité, rôles, documentation)
+
+**Qualité (section 6)**
+- **bcrypt** pour les mots de passe de l'équipe (jBCrypt, coût 10). Les empreintes PBKDF2 existantes sont encore acceptées, puis remplacées par une empreinte bcrypt à la première connexion réussie (`PasswordUtils.needsRehash`). Un mot de passe de plus de 72 octets est refusé (limite de bcrypt).
+- **Tests d'interface** sur les trois parcours exigés (`Parcours1InscriptionTest`, `Parcours2BilanTest`, `Parcours3DetresseTest`) et `ConsentRulesTest` (aucune lecture santé sans consentement, retrait conservé comme preuve).
+- **Tests unitaires** des droits : `StaffRightsTest` vérifie, pour chaque droit, exactement quels rôles l'ont (matrice complète). `PasswordUtilsTest`, `FinitionsTest`.
+
+**Accessibilité : taille du texte réglable** (Profil › Taille du texte)
+- Normal, Grand (+15 %), Très grand (+30 %), en plus du réglage du téléphone. Appliqué à tous les écrans, y compris le back-office (`ChifaaActivity`, `TextScale`).
+
+**Rôles du back-office complétés (section 2)**
+- **Relecteur clinique › Évaluation des réponses** : les réponses du compagnon avec la question posée, **sans l'identité** de l'utilisatrice. Verdict (adaptée, à améliorer, inadaptée) et commentaire, obligatoire si la réponse n'est pas adaptée. Table d'extension `answer_reviews` (base v6).
+- **Équipe contenu › Modules du jeu** : activer ou désactiver un module (un module désactivé disparaît du jeu, les parties jouées sont gardées) ; joueuses, parties terminées et scores moyens avant/après, masqués sous 5 joueuses.
+- **Responsable des données › Consentements** : registre par finalité et par statut, sans aucun identifiant.
+- **Responsable des données › Identités** : retrouver le téléphone d'une utilisatrice à partir de son pseudonyme. Réservé à ce seul rôle (même pas l'administrateur), **motif obligatoire**, consultation inscrite dans le journal d'accès avant l'affichage, capture d'écran bloquée.
+
+**Base de données : version 6** (migration sans perte, `DbSchema.MIGRATION_V6`) : ajout de la table d'extension `answer_reviews`. `docs/schema_chifaa_sqlite.sql` est régénéré : 24 tables, 3 déclencheurs, 11 index.
+
+**Non réalisé (optionnel dans le cahier des charges)** : verrouillage de l'application par code ou biométrie ; version iOS.
+
+### Améliorations : navigation, « Aujourd'hui », bilans enrichis, bien-être, résumé PDF
 
 **Navigation**
 - **Barre du bas** sur les 5 écrans principaux : Accueil, Compagnon, Santé, Annuaire, Moi (`BottomNav`). Un écran déjà ouvert est ramené au premier plan, sans doublon. L'onglet Santé, sans consentement santé, explique pourquoi et propose « Gérer mes consentements » au lieu d'ouvrir l'écran.
@@ -35,7 +172,7 @@ Compagnon pour les femmes touchées par le cancer du sein. Projet étudiant : **
 - 2 tables d'**extension** sont créées, hors catalogue et signalées comme telles : `appointments` et `journal_entries`. Elles suppriment leurs lignes en cascade avec le compte.
 - `docs/schema_chifaa_sqlite.sql` est régénéré : 23 tables, 3 déclencheurs, 10 index.
 
-## Étape 10a : jeu de données fictif reproductible
+### Étape 10a : jeu de données fictif reproductible
 
 Cahier des charges, section 7 : « au moins 200 utilisatrices fictives, 50 fiches, 30 services et 500 messages, avec un script reproductible ».
 
@@ -67,7 +204,7 @@ Cahier des charges, section 7 : « au moins 200 utilisatrices fictives, 50 fiche
   - 39990006 : arabe, Espace santé, enquête, une alerte.
 - Toutes ces données sont **fictives**. Les messages de détresse sont des phrases courtes et générales, et les réponses reprennent les textes de l'application (aucun numéro d'aide inventé).
 
-## Bonus back-office : B5 demandes, B6 journal d'accès, B7 tableau de bord
+### Bonus back-office : B5 demandes, B6 journal d'accès, B7 tableau de bord
 
 Rôles : Responsable des données et Administrateur.
 
@@ -88,7 +225,7 @@ Rôles : Responsable des données et Administrateur.
 - **Aucun chiffre pour un groupe de moins de 5 personnes** : la valeur est remplacée par « < 5 », et la taille du groupe n'est pas affichée non plus. Pour un sujet, le groupe est le nombre d'utilisatrices distinctes, pas le nombre de questions (`DashboardRules`, testé en JUnit).
 - Avec peu de comptes de test, la plupart des valeurs affichent « < 5 » : c'est voulu. Le jeu de données de l'étape 10 (200 utilisatrices) les fera apparaître.
 
-## Étape 9b : back-office (B3 file de sécurité, B4 gestion de l'annuaire)
+### Étape 9b : back-office (B3 file de sécurité, B4 gestion de l'annuaire)
 
 **B3. File de sécurité** (Référent sécurité, Administrateur)
 - Les alertes sont créées par le compagnon quand il détecte une détresse (étape 7).
@@ -101,11 +238,11 @@ Rôles : Responsable des données et Administrateur.
 
 **B4. Gestion de l'annuaire** (Équipe contenu, Administrateur)
 - Liste de tous les services, les plus anciennement vérifiés en tête. Un bandeau signale ceux qui ne sont plus vérifiés depuis plus de 12 mois ; le toucher filtre la liste.
-- Ajout : nom (3 à 200 caractères), type, gouvernorat, coût et au moins une langue obligatoires ; téléphone facultatif mais valide s'il est saisi ; adresse ≤ 300 caractères ; vérification obligatoire (date des 12 derniers mois, mode). Identifiant ORG-### attribué automatiquement.
+- Ajout : nom (3 à 200 caractères), type, gouvernorat, coût et au moins une langue obligatoires ; téléphone facultatif mais valide s'il est saisi ; adresse ≤ 300 caractères ; vérification obligatoire (date des 12 derniers mois, mode). Identifiant ORG-#### attribué automatiquement.
 - Modification : ne change pas la date de vérification. « Marquer vérifié » est une action à part (date + mode), car modifier un numéro ne prouve pas qu'on l'a vérifié.
 - Les changements sont visibles tout de suite dans l'annuaire des utilisatrices. Chaque action est inscrite dans `access_log`.
 
-## Étape 9a : back-office (B1 comptes et rôles, B2 validation des fiches)
+### Étape 9a : back-office (B1 comptes et rôles, B2 validation des fiches)
 
 Accès : écran d'accueil → **Accès équipe CHIFAA**. Le back-office a sa propre session, séparée de celle des utilisatrices.
 
@@ -132,7 +269,7 @@ Accès : écran d'accueil → **Accès équipe CHIFAA**. Le back-office a sa pro
 - **Une fiche approuvée ne se modifie pas.** « Créer une nouvelle version » la copie en brouillon (v1.0 → v1.1). L'ancienne version reste visible jusqu'à l'approbation de la nouvelle, puis elle est retirée dans la même transaction.
 - Chaque action du personnel est inscrite dans `access_log`, qui n'accepte que des ajouts.
 
-## Bonus : jeu éducatif (M8) et enquête de satisfaction (M9)
+### Bonus : jeu éducatif (M8) et enquête de satisfaction (M9)
 
 **M8 – Jeu éducatif** (`GameActivity`, `QuizActivity`, `GameContent`, `GameDao`)
 
@@ -152,7 +289,7 @@ Accès : écran d'accueil → **Accès équipe CHIFAA**. Le back-office a sa pro
 | Satisfaction de 1 à 5, commentaire libre | étoiles (obligatoire) ; commentaire ≤ 500 caractères, obligatoire si « Autre » est coché |
 | Une réponse par vague (W1) | écran de remerciement si déjà répondu |
 
-## Étape 8 : Mes données (module M7)
+### Étape 8 : Mes données (module M7)
 
 | Règle | Où c'est fait |
 |---|---|
@@ -167,7 +304,7 @@ Contrôles : mot de confirmation « SUPPRIMER » (ou « حذف ») pour la suppr
 tant que la première est en cours, consentement « service » non retirable seul (orientation vers la suppression).
 L'export n'inclut les données de santé que si le consentement santé est actif.
 
-## Étape 7 : compagnon conversationnel (module M5, version de base)
+### Étape 7 : compagnon conversationnel (module M5, version de base)
 
 | Règle | Où c'est fait |
 |---|---|
@@ -186,13 +323,13 @@ Question mélangée : langue préférée du profil. La fiche dans la langue de l
 sinon la réponse précise dans quelle langue la fiche existe.
 Langue détectée : alphabet arabe/latin + marqueurs de darija (`Darija`, `French`, `MSA`, `Mixed`).
 
-⚠ **À compléter avec l'encadrant** : la liste des mots-clés de détresse (`CompanionKeywords`, actuellement
-provisoire) et les numéros d'aide (`chat_distress_resource`, `chat_distress_emergency` dans `strings.xml`).
-Aucun numéro n'a été inventé.
+Liste de détresse : celle de `CompanionKeywords` (français, arabe, darija), reprise à l'identique par le serveur
+(`server/src/lib/companion.js`). Numéros d'aide : ceux fournis par l'équipe CHIFAA
+(`chat_distress_resource`, `chat_distress_emergency` dans `strings.xml`) ; aucun numéro n'a été inventé.
 
 `CompanionEngineTest` : 13 tests (dont le parcours « conversation avec détresse »).
 
-## Étape 6 : annuaire de services (module M6)
+### Étape 6 : annuaire de services (module M6)
 
 | Règle | Où c'est fait |
 |---|---|
@@ -206,7 +343,7 @@ Aucun numéro n'a été inventé.
 30 services **fictifs** (`DirectorySeedData`, numéros `70 000 1xx`), langues dans la table d'association
 `organisation_languages` (lecture avec `GROUP_CONCAT`). Base passée en **version 3** (comptes conservés).
 
-## Étape 5 : bibliothèque de fiches validées (module M4)
+### Étape 5 : bibliothèque de fiches validées (module M4)
 
 | Règle | Où c'est fait |
 |---|---|
@@ -220,7 +357,7 @@ Aucun numéro n'a été inventé.
 (brouillon KB-0022, expirée KB-0023, retirée KB-0024) pour tester la règle de visibilité.
 Base passée en **version 2** : `onUpgrade()` ajoute les fiches **sans effacer les comptes existants**.
 
-## Étape 4 : Espace santé (module M3)
+### Étape 4 : Espace santé (module M3)
 
 | Règle | Où c'est fait |
 |---|---|
@@ -233,7 +370,7 @@ Base passée en **version 2** : `onUpgrade()` ajoute les fiches **sans effacer l
 Contrôles : année entre 1950 et l'année en cours, cohérence année / ancienneté, date de bilan ni future
 ni de plus d'un an, un seul bilan par date, au moins un effet ou « Aucun effet ». 16 tests unitaires.
 
-## Étape 3 : tableau de bord et profil (module M2)
+### Étape 3 : tableau de bord et profil (module M2)
 
 | Fonction | Où c'est fait |
 |---|---|
@@ -247,7 +384,7 @@ ni de plus d'un an, un seul bilan par date, au moins un effet ou « Aucun effet 
 Deux langues différentes : la **langue de l'interface** (menus, fr/ar) et la **langue préférée** de la table `users`
 (Darija, Français, MSA, Mélange), utilisée par le compagnon.
 
-## Étape 2 : inscription et connexion (module M1)
+### Étape 2 : inscription et connexion (module M1)
 
 Parcours d'inscription : Âge → 3 consentements → Profil → Téléphone → Code SMS → Espace connecté.
 Connexion : Téléphone → Code SMS → Espace connecté.
@@ -264,7 +401,7 @@ Connexion : Téléphone → Code SMS → Espace connecté.
 
 Contrôle de saisie : `ValidationUtils` (testé par `ValidationUtilsTest`, 12 tests) + messages dans `strings.xml`.
 
-## Étape 1 : les fondations
+### Étape 1 : les fondations
 
 | Élément | Contenu |
 |---|---|
@@ -273,63 +410,38 @@ Contrôle de saisie : `ValidationUtils` (testé par `ValidationUtilsTest`, 12 te
 | Base SQLite | 21 tables, contraintes CHECK, clés étrangères, 3 déclencheurs, 8 index |
 | Utilitaires | `AppConstants` (listes fermées), `DateUtils` (ISO 8601 UTC), `SessionManager` |
 
-## Ouvrir le projet
-1. Décompresser le ZIP.
-2. Android Studio → **File › Open** → choisir le dossier `CHIFAA`.
-3. Laisser Gradle se synchroniser (installer le SDK 36 si Android Studio le propose).
-4. Lancer sur un émulateur ou un téléphone (Android 8.0 minimum).
-
-Configuration : AGP 9.2.1 · Gradle 9.4.1 · compileSdk 36 · minSdk 26 · Java 11 · JDK 17 (fourni avec Android Studio).
-
-## Vérifier la base de données
-- **Logcat** : filtrer sur `CHIFAA` → `Base SQLite prête : 21 tables`.
-- **App Inspection › Database Inspector** : ouvrir `chifaa.db` pour voir les 21 tables.
-- Le schéma complet et lisible est dans `docs/schema_chifaa_sqlite.sql` (utile pour le rapport / MLD).
-
-## Revoir l'onboarding
-L'onboarding n'apparaît qu'au premier lancement. Pour le revoir :
-**Paramètres du téléphone › Applications › CHIFAA › Stockage › Effacer les données**
-(cela supprime aussi la base, qui sera recréée).
-
 ## Structure
 ```
-app/src/main/java/com/example/chifaa/
-├── activities/   Splash, Onboarding, Welcome, SignupAge, Consent, SignupProfile,
-│                 Phone (inscription + connexion), Otp, Home (tableau de bord), Profile,
-│                 Health, Journey, Checkin, Library, Article, Directory, OrgDetail,
-│                 Chat, ChatHistory, MyData, Game, Quiz, Survey
-├── adapters/     OnboardingAdapter, DashboardAdapter, CheckinAdapter, KbAdapter, OrgAdapter, ChatAdapter, KbAdminAdapter,
-│                 SafetyAdapter, OrgAdminAdapter, RequestAdminAdapter, AccessLogAdapter
-├── dataset/      DemoDataset (générateur reproductible), DemoKbData (26 fiches), DemoDataLoader
-├── backoffice/   StaffLogin, BackofficeHome, StaffAccounts, KbAdmin, KbEdit, KbReview,
-│                 SafetyQueue, SafetyEvent, DirectoryAdmin, OrgEdit,
-│                 RequestsAdmin, RequestDetail, AccessLog, Stats, DemoData,
-│                 StaffBaseActivity (session + droits), StaffRoles, StaffSession, SafetyRules,
-│                 VerificationForm, RequestRules, DashboardRules, BoUi
-├── companion/    CompanionEngine (analyse des questions), CompanionKeywords
-├── game/         GameContent (modules et questions FR/AR), GameScoring
-├── database/     DatabaseHelper (v5), DbSchema, DbSeeder, KbSeedData, DirectorySeedData,
-│                 AccountDao, HealthDao, KbDao, DirectoryDao, ChatDao, MyDataDao, DataExporter,
-│                 GameDao, SurveyDao, StaffDao, KbAdminDao, AccessLogDao,
-│                 SafetyDao, DirectoryAdminDao, RequestAdminDao, DashboardDao
-├── models/       OnboardingItem, SignupData, UserProfile, DashboardTile,
-│                 HealthProfile, Checkin, KbItem, Organisation, ChatMessage, ChatSessionSummary,
-│                 ConsentRecord, DataRequest, StaffMember, SafetyEvent, AccessLogEntry
-├── utils/        AppConstants, CryptoUtils, DateUtils, DirectoryUtils, ExportFormat, LabelUtils, LocalizedText, LocaleUtils, PasswordUtils,
-│                 ReadHistory, SessionManager, UiUtils, ValidationUtils
-└── views/        SideEffectsChartView (graphique Canvas)
+CHIFAA/
+├── docker-compose.yml      init (secrets + certificat) · db (PostgreSQL 16) · api · test
+├── server/                 API REST
+│   ├── src/                app.js, server.js, config.js, db.js, tls.js, migrate.js, seed.js
+│   │   ├── routes/         auth, me, health (+ journal), chat, catalog, activities (jeu, enquête), admin (B1–B7)
+│   │   └── lib/            auth (jetons, sessions, OTP), rights (matrice des droits), consent, audit,
+│   │                       companion (analyse + liste de détresse), crypto, validation, errors
+│   ├── db/schema.sql       schéma PostgreSQL ; db/seed/dataset.json (jeu fictif)
+│   ├── openapi.yaml        documentation de l'API (générée par tools/build-openapi.js)
+│   └── test/               tests unitaires de l'API (node:test)
+└── app/src/main/java/com/example/chifaa/
+    ├── network/            ApiClient (HTTPS, certificat épinglé, jetons), TokenStore, Async, CatalogSync, Json, ApiException
+    ├── activities/         écrans de l'utilisatrice (M1–M9)
+    ├── backoffice/         écrans de l'équipe (B1–B7), StaffSession, StaffRoles, règles
+    ├── database/           DAO (appels à l'API) ; DatabaseHelper v7 + DbSchema (copie hors ligne), KbDao et DirectoryDao (lecture locale)
+    ├── companion/          CompanionEngine, CompanionKeywords (liste de détresse)
+    ├── dataset/            DemoDataset (générateur reproductible), DemoKbData
+    ├── game/  models/  adapters/  utils/  views/
+    └── ChifaaApp.java      synchronisation au démarrage et au retour du réseau
 ```
 
 ## Choix de conception (à reprendre dans le rapport)
-- **Champs à choix multiples** (`treatment_types`, `side_effects_reported`, `unmet_needs`, `support_sources`, langues des services) :
-  tables d'association à clé primaire composée. SQLite n'a pas de type tableau, et une table d'association
-  interdit les doublons, permet un CHECK sur chaque valeur et facilite les statistiques (`GROUP BY`).
-- **Listes fermées** : les valeurs autorisées sont définies une seule fois dans `AppConstants`
-  et servent à la fois aux CHECK SQL et aux écrans. L'interface et la base ne peuvent donc pas diverger.
-- **Suppression d'un compte** : `CASCADE` sur les données personnelles, `SET NULL` sur les preuves
-  (consentements, événements de sécurité, demandes), qui sont conservées sans lien vers la personne.
-- **`access_log`** en ajout seul et **`staff`** jamais supprimé : garantis par des déclencheurs SQLite.
-- **Dates** : texte ISO 8601 en UTC (`2026-11-25T11:35:00Z`).
-- Quatre listes du catalogue n'étaient pas détaillées dans le résumé (étapes du parcours AT-007, effets
-  secondaires AT-073, origines d'alerte AT-022, types de source AT-044). Des valeurs provisoires sont dans
-  `AppConstants` ; il suffit de les remplacer par celles du catalogue.
+- **Deux bases, deux rôles** : PostgreSQL est la base centrale, derrière l'API. SQLite ne garde que ce qui est public et utile sans réseau. Une donnée personnelle ne reste jamais sur le téléphone, sauf le jeton de renouvellement, chiffré avec une clé du Keystore Android.
+- **Règles dans l'API** : un écran peut être contourné, pas le serveur. Le consentement, les droits, le journal d'accès et le masquage sous 5 sont appliqués côté serveur et testés sur l'API.
+- **Champs à choix multiples** (`treatment_types`, `side_effects_reported`, `unmet_needs`, `support_sources`, langues des services) : tables d'association à clé primaire composée. Cela interdit les doublons, permet un CHECK sur chaque valeur et facilite les statistiques (`GROUP BY`).
+- **Listes fermées** : les valeurs autorisées sont les mêmes dans `AppConstants` (appli), `server/src/lib/constants.js` (API) et les CHECK SQL.
+- **Suppression d'un compte** : `CASCADE` sur les données personnelles, `SET NULL` sur les preuves (consentements, alertes, demandes), qui sont conservées sans lien vers la personne.
+- **Dates** : `TIMESTAMPTZ` en base, ISO 8601 UTC dans l'API (`2026-11-25T11:35:00Z`).
+- Quatre listes du catalogue n'étaient pas détaillées dans le résumé (étapes du parcours AT-007, effets secondaires AT-073, origines d'alerte AT-022, types de source AT-044). Des valeurs provisoires sont dans `AppConstants` et `constants.js` ; il suffit de les remplacer par celles du catalogue.
+
+## Revoir l'onboarding
+L'onboarding n'apparaît qu'au premier lancement. Pour le revoir :
+**Paramètres du téléphone › Applications › CHIFAA › Stockage › Effacer les données**.

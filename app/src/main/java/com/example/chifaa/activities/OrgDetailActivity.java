@@ -7,9 +7,9 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.chifaa.R;
+import com.example.chifaa.utils.ChifaaActivity;
 import com.example.chifaa.database.DirectoryDao;
 import com.example.chifaa.models.Organisation;
 import com.example.chifaa.utils.AppConstants;
@@ -26,7 +26,7 @@ import java.time.ZoneOffset;
  * Fiche d'un service (M6) : nom, adresse, téléphone, langues, coût, date de dernière
  * vérification. Boutons : appel direct (ACTION_DIAL) et itinéraire (geo:).
  */
-public class OrgDetailActivity extends AppCompatActivity {
+public class OrgDetailActivity extends ChifaaActivity {
 
     public static final String EXTRA_ORG_ID = "org_id";
 

@@ -281,4 +281,19 @@
         <item>أرخي ساقيك وقدميك. استشعري ملامسة الأرض أو السرير.</item>
         <item>مرّي على جسمك كله مرة أخيرة. ابقي هكذا بضع لحظات.</item>
     </string-array>
+
+    <string-array name="consent_purposes">
+        <item>استعمال الخدمة</item>
+        <item>البيانات الصحية</item>
+        <item>إعادة الاستعمال لتدريب الذكاء الاصطناعي</item>
+        <item>مقابلة بحثية</item>
+        <item>استبيان</item>
+        <item>اختبار سهولة الاستعمال</item>
+        <item>تسجيل</item>
+    </string-array>
+    <string-array name="consent_statuses">
+        <item>ممنوحة</item>
+        <item>مسحوبة</item>
+        <item>منتهية</item>
+    </string-array>
 </resources>

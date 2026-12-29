@@ -5,21 +5,22 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.util.Log;
 import android.view.View;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
-import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.chifaa.R;
+import com.example.chifaa.utils.ChifaaActivity;
 import com.example.chifaa.utils.BottomNav;
 import com.example.chifaa.database.AccountDao;
+import com.example.chifaa.network.Async;
 import com.example.chifaa.models.UserProfile;
 import com.example.chifaa.utils.AppConstants;
 import com.example.chifaa.utils.LocaleUtils;
 import com.example.chifaa.utils.SessionManager;
+import com.example.chifaa.utils.TextScale;
 import com.example.chifaa.utils.UiUtils;
 import com.example.chifaa.utils.ValidationUtils;
 import com.google.android.material.button.MaterialButton;
@@ -41,7 +42,7 @@ import java.util.Locale;
  *  - se déconnecter.
  * Le bouton "Enregistrer" ne s'active que s'il y a une modification.
  */
-public class ProfileActivity extends AppCompatActivity {
+public class ProfileActivity extends ChifaaActivity {
 
     private AccountDao dao;
     private SessionManager session;
@@ -63,11 +64,6 @@ public class ProfileActivity extends AppCompatActivity {
 
         dao = new AccountDao(this);
         session = new SessionManager(this);
-        profile = dao.getProfile(session.getUserPid());
-        if (profile == null) {
-            finish();
-            return;
-        }
 
         tilDisplayName = findViewById(R.id.tilDisplayName);
         tilAgeBand = findViewById(R.id.tilAgeBand);
@@ -76,10 +72,17 @@ public class ProfileActivity extends AppCompatActivity {
         etDisplayName = findViewById(R.id.etDisplayName);
         btnSave = findViewById(R.id.btnSave);
 
-        afficherIdentite();
-        remplirFormulaire();
-        brancherEcouteurs();
+        btnSave.setEnabled(false);
         configurerLangueInterface();
+        configurerTailleTexte();
+
+        // Profil lu auprès de l'API (le prénom est déchiffré par le serveur pour elle seule)
+        Async.run(this, () -> dao.getProfile(), p -> {
+            profile = p;
+            afficherIdentite();
+            remplirFormulaire();
+            brancherEcouteurs();
+        });
 
         // Retour avec des modifications non enregistrées -> confirmation
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
@@ -192,6 +195,7 @@ public class ProfileActivity extends AppCompatActivity {
 
     /** Compare le formulaire aux valeurs enregistrées. */
     private boolean aDesModifications() {
+        if (profile == null) return false;   // pas encore chargé
         String savedName = profile.displayName == null ? "" : profile.displayName;
         return !surnomSaisi().equals(savedName)
                 || ageIndex != AppConstants.indexOf(AppConstants.AGE_BANDS, profile.ageBand)
@@ -233,26 +237,24 @@ public class ProfileActivity extends AppCompatActivity {
             return;
         }
 
-        // 2. Enregistrement
-        String name = surnomSaisi();
-        try {
-            dao.updateProfile(profile.userPid,
-                    AppConstants.AGE_BANDS[ageIndex],
-                    AppConstants.GOVERNORATE_CODES[governorateIndex],
-                    AppConstants.LANGUAGES[languageIndex],
-                    name.isEmpty() ? null : name);
-        } catch (Exception e) {
-            Log.e("CHIFAA", "Mise à jour du profil impossible", e);
-            Toast.makeText(this, R.string.error_generic, Toast.LENGTH_LONG).show();
-            return;
-        }
-
-        // 3. On relit le profil et on rafraîchit l'écran
-        profile = dao.getProfile(profile.userPid);
-        afficherIdentite();
-        majBoutonEnregistrer();
-        UiUtils.hideKeyboard(this);
-        Toast.makeText(this, R.string.profile_saved, Toast.LENGTH_SHORT).show();
+        // 2. Enregistrement (le serveur revérifie chaque valeur et chiffre le prénom)
+        final String name = surnomSaisi();
+        btnSave.setEnabled(false);
+        Async.run(this, () -> {
+            dao.updateProfile(AppConstants.AGE_BANDS[ageIndex], AppConstants.GOVERNORATE_CODES[governorateIndex],
+                    AppConstants.LANGUAGES[languageIndex], name.isEmpty() ? null : name);
+            return dao.getProfile();
+        }, p -> {
+            // 3. On rafraîchit l'écran avec le profil relu
+            profile = p;
+            afficherIdentite();
+            majBoutonEnregistrer();
+            UiUtils.hideKeyboard(this);
+            Toast.makeText(this, R.string.profile_saved, Toast.LENGTH_SHORT).show();
+        }, e -> {
+            majBoutonEnregistrer();
+            return false;
+        });
     }
 
     private String messageSurnom(String name) {
@@ -280,6 +282,27 @@ public class ProfileActivity extends AppCompatActivity {
                 })
                 .setPositiveButton(R.string.profile_keep_editing, null)
                 .show();
+    }
+
+    // ======================================================== Taille du texte
+
+    private static final int[] TEXT_BUTTONS = {R.id.btnText0, R.id.btnText1, R.id.btnText2};
+
+    private void configurerTailleTexte() {
+        MaterialButtonToggleGroup toggle = findViewById(R.id.toggleTextSize);
+        toggle.check(TEXT_BUTTONS[TextScale.level(this)]);
+        toggle.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
+            if (!isChecked) return;
+            int level = checkedId == R.id.btnText2 ? 2 : checkedId == R.id.btnText1 ? 1 : 0;
+            if (level == TextScale.level(this)) return;
+            TextScale.setLevel(this, level);
+            // Tous les écrans ouverts doivent être redessinés : on repart de l'accueil, puis le profil
+            Intent home = new Intent(this, HomeActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            Intent profile = new Intent(this, ProfileActivity.class);
+            startActivities(new Intent[]{home, profile});
+            overridePendingTransition(0, 0);
+        });
     }
 
     // ===================================================== Langue de l'interface
@@ -312,11 +335,18 @@ public class ProfileActivity extends AppCompatActivity {
                 .setPositiveButton(R.string.home_logout, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
-                        session.logout();
-                        Intent intent = new Intent(ProfileActivity.this, WelcomeActivity.class);
-                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                        startActivity(intent);
-                        finish();
+                        Runnable quitter = () -> {
+                            Intent intent = new Intent(ProfileActivity.this, WelcomeActivity.class);
+                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                            startActivity(intent);
+                            finish();
+                        };
+                        // Session fermée sur le serveur ; hors ligne, elle est au moins effacée du téléphone
+                        Async.exec(ProfileActivity.this, () -> dao.logout(), quitter, e -> {
+                            session.logout();
+                            quitter.run();
+                            return true;
+                        });
                     }
                 })
                 .show();

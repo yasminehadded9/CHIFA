@@ -6,15 +6,17 @@ import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.chifaa.R;
+import com.example.chifaa.utils.ChifaaActivity;
 import com.example.chifaa.utils.BottomNav;
 import com.example.chifaa.adapters.DashboardAdapter;
 import com.example.chifaa.database.AccountDao;
+import com.example.chifaa.models.UserProfile;
+import com.example.chifaa.network.Async;
 import com.example.chifaa.database.AppointmentDao;
 import com.example.chifaa.database.HealthDao;
 import com.example.chifaa.models.Appointment;
@@ -38,13 +40,20 @@ import java.util.List;
  * Tableau de bord : point d'entrée vers tous les modules.
  * La tuile "Espace santé" n'apparaît QUE si le consentement santé est donné (règle M3).
  */
-public class HomeActivity extends AppCompatActivity implements DashboardAdapter.OnTileClickListener {
+public class HomeActivity extends ChifaaActivity implements DashboardAdapter.OnTileClickListener {
 
     public static final String EXTRA_NEW_ACCOUNT = "new_account";
 
     private SessionManager session;
-    private AccountDao dao;
     private String userPid;
+
+    /** Tout ce qu'affiche l'accueil, chargé en un passage auprès de l'API. */
+    private static class Etat {
+        UserProfile profile;
+        boolean health;
+        Checkin todayCheckin;
+        Appointment next;
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -53,11 +62,10 @@ public class HomeActivity extends AppCompatActivity implements DashboardAdapter.
         BottomNav.setup(this, R.id.nav_home);   // barre du bas
 
         session = new SessionManager(this);
-        dao = new AccountDao(this);
         userPid = session.getUserPid();
 
-        // Sécurité : session absente ou compte introuvable -> retour à l'accueil
-        if (userPid == null || !dao.userExists(userPid)) {
+        // Sécurité : pas de session -> retour à l'accueil (un compte supprimé est refusé par le serveur)
+        if (!session.isLoggedIn()) {
             session.logout();
             ouvrirAccueil();
             return;
@@ -78,13 +86,28 @@ public class HomeActivity extends AppCompatActivity implements DashboardAdapter.
         super.onResume();
         BottomNav.select(this, R.id.nav_home);
         if (userPid == null) return;
-        afficherSalutation();
-        afficherAujourdhui();
-        afficherTuiles();
+        charger();
     }
 
-    private void afficherSalutation() {
-        String name = dao.getDisplayName(userPid);
+    /** Profil, consentements, bilan du jour et prochain rendez-vous (hors du fil d'affichage). */
+    private void charger() {
+        Async.run(this, () -> {
+            Etat e = new Etat();
+            e.profile = new AccountDao(this).getProfile();
+            e.health = e.profile.givenConsents.contains(AppConstants.CONSENT_HEALTH);
+            if (e.health) {
+                e.todayCheckin = new HealthDao(this).getCheckinOn(DateUtils.todayUtc());   // même convention que le bilan (UTC)
+                e.next = new AppointmentDao(this).next();
+            }
+            return e;
+        }, e -> {
+            afficherSalutation(e.profile.displayName);
+            afficherAujourdhui(e);
+            afficherTuiles(e.profile.givenConsents.contains(AppConstants.CONSENT_SURVEY));
+        });
+    }
+
+    private void afficherSalutation(String name) {
         TextView tvHello = findViewById(R.id.tvHello);
         TextView tvInitial = findViewById(R.id.tvAvatarInitial);
         View ribbon = findViewById(R.id.ivAvatarRibbon);
@@ -105,7 +128,7 @@ public class HomeActivity extends AppCompatActivity implements DashboardAdapter.
      * Grille réduite : Santé, Annuaire et Profil sont dans la barre du bas.
      * Restent : Bibliothèque, Bien-être, Jeu, Enquête (si consentement), Mes données.
      */
-    private void afficherTuiles() {
+    private void afficherTuiles(boolean surveyConsent) {
         List<DashboardTile> tiles = new ArrayList<>();
         tiles.add(new DashboardTile(DashboardTile.LIBRARY, R.drawable.ic_book,
                 R.string.dash_library, R.string.dash_library_sub, R.color.brand_plum, true));
@@ -114,7 +137,7 @@ public class HomeActivity extends AppCompatActivity implements DashboardAdapter.
         tiles.add(new DashboardTile(DashboardTile.GAME, R.drawable.ic_school,
                 R.string.dash_game, R.string.dash_game_sub, R.color.brand_raspberry, true));
         // M9 : l'enquête n'apparaît QUE si le consentement "Survey" est donné
-        if (dao.hasConsent(userPid, AppConstants.CONSENT_SURVEY)) {
+        if (surveyConsent) {
             tiles.add(new DashboardTile(DashboardTile.SURVEY, R.drawable.ic_poll,
                     R.string.dash_survey, R.string.dash_survey_sub, R.color.brand_teal, true));
         }
@@ -170,11 +193,13 @@ public class HomeActivity extends AppCompatActivity implements DashboardAdapter.
                 .setMessage(R.string.home_logout_confirm_message)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.home_logout, (dialog, which) -> {
-                    session.logout();
-                    Intent intent = new Intent(HomeActivity.this, WelcomeActivity.class);
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                    startActivity(intent);
-                    finish();
+                    // Session fermée sur le serveur ; hors ligne, elle est au moins effacée du téléphone
+                    Async.exec(this, () -> new AccountDao(this).logout(), this::ouvrirAccueil,
+                            e -> {
+                                session.logout();
+                                ouvrirAccueil();
+                                return true;
+                            });
                 })
                 .show();
     }
@@ -198,14 +223,13 @@ public class HomeActivity extends AppCompatActivity implements DashboardAdapter.
     // ============================================================ Carte « Aujourd'hui »
 
     /** Bilan du jour et prochain rendez-vous : seulement avec le consentement santé. */
-    private void afficherAujourdhui() {
-        boolean health = new HealthDao(this).hasHealthConsent(userPid);
+    private void afficherAujourdhui(Etat e) {
+        boolean health = e.health;
         findViewById(R.id.rowCheckin).setVisibility(health ? View.VISIBLE : View.GONE);
         findViewById(R.id.rowAppointment).setVisibility(health ? View.VISIBLE : View.GONE);
         if (!health) return;
 
-        // Bilan du jour (date locale)
-        Checkin todayCheckin = new HealthDao(this).getCheckinOn(userPid, DateUtils.todayUtc());   // même convention que le bilan (UTC)
+        Checkin todayCheckin = e.todayCheckin;
         TextView tvCheckin = findViewById(R.id.tvTodayCheckin);
         ImageView ivCheckin = findViewById(R.id.ivTodayCheckin);
         View btnCheckin = findViewById(R.id.btnTodayCheckin);
@@ -228,7 +252,7 @@ public class HomeActivity extends AppCompatActivity implements DashboardAdapter.
         }
 
         // Prochain rendez-vous
-        Appointment next = new AppointmentDao(this).next(userPid);
+        Appointment next = e.next;
         TextView tvApp = findViewById(R.id.tvTodayAppointment);
         tvApp.setText(next == null ? getString(R.string.today_appointment_none)
                 : getString(R.string.today_appointment_fmt, LabelUtils.appointment(next.at),
@@ -252,24 +276,24 @@ public class HomeActivity extends AppCompatActivity implements DashboardAdapter.
 
     /** android:onClick « Ajouter » (rendez-vous). */
     public void ajouterRendezVous(View v) {
-        AppointmentDialog.show(this, userPid, this::afficherAujourdhui);
+        AppointmentDialog.show(this, this::charger);
     }
 
     /** Toucher le prochain rendez-vous : le supprimer (rendez-vous annulé ou passé). */
     public void gererRendezVous(View v) {
-        final Appointment next = new AppointmentDao(this).next(userPid);
-        if (next == null) {
-            ajouterRendezVous(v);
-            return;
-        }
+        Async.run(this, () -> new AppointmentDao(this).next(), next -> {
+            if (next == null) ajouterRendezVous(v);
+            else confirmerSuppression(next);
+        });
+    }
+
+    private void confirmerSuppression(final Appointment next) {
         new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.appointment_delete_title)
                 .setMessage(getString(R.string.appointment_delete_message_fmt, LabelUtils.appointment(next.at)))
                 .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.appointment_delete, (d, w) -> {
-                    new AppointmentDao(this).delete(userPid, next.appointmentId);
-                    afficherAujourdhui();
-                })
+                .setPositiveButton(R.string.appointment_delete, (d, w) ->
+                        Async.exec(this, () -> new AppointmentDao(this).delete(next.appointmentId), this::charger))
                 .show();
     }
 }

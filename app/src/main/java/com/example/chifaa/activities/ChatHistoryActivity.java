@@ -8,12 +8,13 @@ import android.view.ViewGroup;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.chifaa.R;
+import com.example.chifaa.utils.ChifaaActivity;
 import com.example.chifaa.database.ChatDao;
+import com.example.chifaa.network.Async;
 import com.example.chifaa.models.ChatSessionSummary;
 import com.example.chifaa.utils.LabelUtils;
 import com.example.chifaa.utils.SessionManager;
@@ -22,7 +23,7 @@ import com.example.chifaa.utils.UiUtils;
 import java.util.List;
 
 /** Historique des conversations (sessions enregistrées avec leurs messages). */
-public class ChatHistoryActivity extends AppCompatActivity {
+public class ChatHistoryActivity extends ChifaaActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -34,16 +35,16 @@ public class ChatHistoryActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        String pid = new SessionManager(this).getUserPid();
-        if (pid == null) {
+        if (!new SessionManager(this).isLoggedIn()) {
             finish();
             return;
         }
-        List<ChatSessionSummary> sessions = new ChatDao(this).getSessions(pid);
-        RecyclerView rv = findViewById(R.id.rvSessions);
-        rv.setLayoutManager(new LinearLayoutManager(this));
-        rv.setAdapter(new SessionAdapter(sessions));
-        findViewById(R.id.tvEmpty).setVisibility(sessions.isEmpty() ? View.VISIBLE : View.GONE);
+        Async.run(this, () -> new ChatDao(this).getSessions(), sessions -> {
+            RecyclerView rv = findViewById(R.id.rvSessions);
+            rv.setLayoutManager(new LinearLayoutManager(this));
+            rv.setAdapter(new SessionAdapter(sessions));
+            findViewById(R.id.tvEmpty).setVisibility(sessions.isEmpty() ? View.VISIBLE : View.GONE);
+        });
     }
 
     public void nouvelleConversation(View v) {

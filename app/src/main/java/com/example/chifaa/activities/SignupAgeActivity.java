@@ -6,9 +6,9 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.chifaa.R;
+import com.example.chifaa.utils.ChifaaActivity;
 import com.example.chifaa.models.SignupData;
 import com.example.chifaa.utils.UiUtils;
 import com.google.android.material.card.MaterialCardView;
@@ -18,7 +18,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
  * Inscription · étape 1 : vérification de l'âge (18 ans ou plus).
  * Une réponse "moins de 18 ans" bloque l'inscription et affiche un message d'orientation.
  */
-public class SignupAgeActivity extends AppCompatActivity {
+public class SignupAgeActivity extends ChifaaActivity {
 
     private MaterialCardView cardAdult;
     private MaterialCardView cardMinor;

@@ -14,6 +14,16 @@ android {
         versionCode = 1
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Adresse de l'API CHIFAA (HTTPS). 10.0.2.2 = le PC vu depuis l'émulateur Android.
+        // Téléphone réel branché en USB : chifaa.apiUrl=https://localhost:8443/api/v1 dans
+        // gradle.properties, puis « adb reverse tcp:8443 tcp:8443 ».
+        val apiUrl = (project.findProperty("chifaa.apiUrl") as String?) ?: "https://10.0.2.2:8443/api/v1"
+        buildConfigField("String", "API_BASE_URL", "\"$apiUrl\"")
+    }
+
+    buildFeatures {
+        buildConfig = true
     }
 
     buildTypes {
@@ -24,6 +34,11 @@ android {
                 "proguard-rules.pro"
             )
         }
+    }
+
+    // Tests d'interface : animations coupées pour des tests stables
+    testOptions {
+        animationsDisabled = true
     }
 
     compileOptions {
@@ -40,6 +55,8 @@ dependencies {
     implementation(libs.recyclerview)
 
     testImplementation(libs.junit)
+    // org.json réel pour les tests JVM (dans android.jar, ses méthodes sont vides)
+    testImplementation(libs.json)
     androidTestImplementation(libs.ext.junit)
     androidTestImplementation(libs.espresso.core)
 }

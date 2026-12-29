@@ -5,17 +5,17 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.chifaa.R;
+import com.example.chifaa.utils.ChifaaActivity;
 import com.example.chifaa.utils.BottomNav;
 import com.example.chifaa.adapters.OrgAdapter;
 import com.example.chifaa.database.AccountDao;
+import com.example.chifaa.network.Async;
 import com.example.chifaa.database.DirectoryDao;
 import com.example.chifaa.models.Organisation;
-import com.example.chifaa.models.UserProfile;
 import com.example.chifaa.utils.AppConstants;
 import com.example.chifaa.utils.SessionManager;
 import com.example.chifaa.utils.UiUtils;
@@ -29,7 +29,7 @@ import java.util.List;
  * Annuaire des services (module M6) : recherche par gouvernorat et par type.
  * Par défaut, on affiche le gouvernorat de l'utilisatrice (renseigné dans son profil).
  */
-public class DirectoryActivity extends AppCompatActivity implements OrgAdapter.OnOrgClickListener {
+public class DirectoryActivity extends ChifaaActivity implements OrgAdapter.OnOrgClickListener {
 
     /** Type de service présélectionné (ex. depuis le compagnon à l'étape 7). */
     public static final String EXTRA_SERVICE_TYPE = "service_type";
@@ -69,11 +69,14 @@ public class DirectoryActivity extends AppCompatActivity implements OrgAdapter.O
         System.arraycopy(labels, 0, items, 1, labels.length);
         acGovernorate.setSimpleItems(items);
 
-        governorateFilter = gouvernoratDuProfil();
-        int selected = AppConstants.indexOf(AppConstants.GOVERNORATE_CODES, governorateFilter);
-        acGovernorate.setText(items[selected + 1], false); // +1 à cause de "Tous"
+        // L'annuaire s'affiche tout de suite (copie hors ligne) ; le gouvernorat du profil est
+        // présélectionné dès que l'API répond (sans réseau, on reste sur « Tous »)
+        governorateFilter = null;
+        acGovernorate.setText(items[0], false);
+        preselectionnerGouvernorat(items);
 
         acGovernorate.setOnItemClickListener((parent, view, position, id) -> {
+            filtreChoisi = true;
             governorateFilter = position == 0 ? null : AppConstants.GOVERNORATE_CODES[position - 1];
             rafraichir();
         });
@@ -105,12 +108,20 @@ public class DirectoryActivity extends AppCompatActivity implements OrgAdapter.O
         return chip;
     }
 
-    /** Gouvernorat enregistré dans le profil (ou null si introuvable). */
-    private String gouvernoratDuProfil() {
-        String pid = new SessionManager(this).getUserPid();
-        if (pid == null) return null;
-        UserProfile profile = new AccountDao(this).getProfile(pid);
-        return profile == null ? null : profile.governorate;
+    /** Vrai dès que l'utilisatrice a choisi un gouvernorat elle-même. */
+    private boolean filtreChoisi;
+
+    /** Gouvernorat enregistré dans le profil (API) ; ignoré hors ligne. */
+    private void preselectionnerGouvernorat(final String[] items) {
+        if (!new SessionManager(this).isLoggedIn()) return;
+        Async.run(this, () -> new AccountDao(this).getProfile(), profile -> {
+            if (filtreChoisi || profile.governorate == null) return;
+            int selected = AppConstants.indexOf(AppConstants.GOVERNORATE_CODES, profile.governorate);
+            if (selected < 0) return;
+            governorateFilter = profile.governorate;
+            acGovernorate.setText(items[selected + 1], false); // +1 à cause de "Tous"
+            rafraichir();
+        }, e -> true);   // hors ligne : l'annuaire reste utilisable
     }
 
     private void rafraichir() {

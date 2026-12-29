@@ -10,22 +10,19 @@ import android.view.View;
 import android.view.inputmethod.EditorInfo;
 import android.widget.TextView;
 
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.chifaa.R;
+import com.example.chifaa.utils.ChifaaActivity;
 import com.example.chifaa.utils.BottomNav;
 import com.example.chifaa.utils.HelpSheet;
 import com.example.chifaa.adapters.ChatAdapter;
-import com.example.chifaa.companion.CompanionEngine;
-import com.example.chifaa.database.AccountDao;
 import com.example.chifaa.database.ChatDao;
-import com.example.chifaa.database.KbDao;
-import com.example.chifaa.models.ChatMessage;
-import com.example.chifaa.models.UserProfile;
-import com.example.chifaa.utils.AppConstants;
+import com.example.chifaa.network.Async;
 import com.example.chifaa.utils.DateUtils;
+import com.example.chifaa.models.ChatMessage;
+import com.example.chifaa.utils.AppConstants;
 import com.example.chifaa.utils.LabelUtils;
 import com.example.chifaa.utils.LocalizedText;
 import com.example.chifaa.utils.SessionManager;
@@ -41,11 +38,12 @@ import java.util.List;
 
 /**
  * Compagnon conversationnel (module M5, version de base).
- * Chaque question est analysée par CompanionEngine puis enregistrée (messages) avec
- * la date, la langue détectée et le sujet. En cas de détresse : ressources d'aide
- * immédiates + événement de sécurité dans la base.
+ * Chaque question est envoyée à l'API : le serveur l'enregistre (messages) avec la date,
+ * la langue détectée et le sujet, l'analyse (liste de détresse, posologie, diagnostic,
+ * recherche dans les fiches validées) et crée l'événement de sécurité en cas de détresse.
+ * L'appli rédige la réponse dans la langue de la question puis l'enregistre aussi.
  */
-public class ChatActivity extends AppCompatActivity implements ChatAdapter.Listener {
+public class ChatActivity extends ChifaaActivity implements ChatAdapter.Listener {
 
     /** Conversation existante à rouvrir (depuis l'historique). */
     public static final String EXTRA_SESSION_ID = "session_id";
@@ -55,10 +53,8 @@ public class ChatActivity extends AppCompatActivity implements ChatAdapter.Liste
     private static final long REPLY_DELAY_MS = 700; // petit délai : la réponse ne "claque" pas
 
     private ChatDao chatDao;
-    private KbDao kbDao;
-    private String userPid;
     private String sessionId; // créée au premier message (pas de conversation vide)
-    private String preferredLanguage; // langue préférée du profil (pour les questions "Mixed")
+    private boolean busy;     // une question à la fois
 
     private final List<ChatMessage> messages = new ArrayList<>();
     private ChatAdapter adapter;
@@ -76,15 +72,10 @@ public class ChatActivity extends AppCompatActivity implements ChatAdapter.Liste
         BottomNav.setup(this, R.id.nav_companion);   // barre du bas
 
         chatDao = new ChatDao(this);
-        kbDao = new KbDao(this);
-        userPid = new SessionManager(this).getUserPid();
-        if (userPid == null) {
+        if (!new SessionManager(this).isLoggedIn()) {
             finish();
             return;
         }
-
-        UserProfile profile = new AccountDao(this).getProfile(userPid);
-        preferredLanguage = profile == null ? null : profile.preferredLanguage;
 
         rv = findViewById(R.id.rvMessages);
         tilMessage = findViewById(R.id.tilMessage);
@@ -112,15 +103,29 @@ public class ChatActivity extends AppCompatActivity implements ChatAdapter.Liste
         });
 
         // Conversation existante (historique) ou nouvelle conversation
-        String existing = getIntent().getStringExtra(EXTRA_SESSION_ID);
-        if (existing != null && chatDao.belongsTo(existing, userPid)) {
-            sessionId = existing;
-            messages.addAll(chatDao.getMessages(sessionId));
+        final String existing = getIntent().getStringExtra(EXTRA_SESSION_ID);
+        if (existing != null) {
+            // Le serveur ne renvoie que les conversations de l'utilisatrice connectée (sinon 404)
             suggestions.setVisibility(View.GONE);
+            Async.run(this, () -> chatDao.getMessages(existing), list -> {
+                sessionId = existing;
+                messages.addAll(list);
+                adapter.notifyDataSetChanged();
+                defilerEnBas();
+            }, e -> {
+                if (e.status != 404) return false;
+                nouvelleConversation();
+                return true;
+            });
         } else {
-            messages.add(messageAccueil());
-            creerSuggestions();
+            nouvelleConversation();
         }
+    }
+
+    private void nouvelleConversation() {
+        messages.add(messageAccueil());
+        creerSuggestions();
+        suggestions.setVisibility(View.VISIBLE);
         adapter.notifyDataSetChanged();
         defilerEnBas();
     }
@@ -145,7 +150,7 @@ public class ChatActivity extends AppCompatActivity implements ChatAdapter.Liste
             chip.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-                    traiterQuestion(question);
+                    if (!busy) traiterQuestion(question);
                 }
             });
             group.addView(chip);
@@ -156,6 +161,7 @@ public class ChatActivity extends AppCompatActivity implements ChatAdapter.Liste
 
     /** Bouton "Envoyer" (ou touche Envoyer du clavier). */
     public void envoyer(View v) {
+        if (busy) return;
         String text = etMessage.getText() == null ? "" : etMessage.getText().toString().trim();
 
         // Contrôle de saisie
@@ -175,58 +181,52 @@ public class ChatActivity extends AppCompatActivity implements ChatAdapter.Liste
         traiterQuestion(text);
     }
 
-    private void traiterQuestion(String question) {
+    private void traiterQuestion(final String question) {
         suggestions.setVisibility(View.GONE);
-        if (sessionId == null) {
-            sessionId = chatDao.createSession(userPid);
-        }
-
-        // 1. Analyse (rapide, locale) : on mesure le temps de réponse réel
-        long start = System.currentTimeMillis();
-        final CompanionEngine.Result result =
-                CompanionEngine.analyze(question, kbDao.search(null, null, null, null));
-        final int latency = (int) (System.currentTimeMillis() - start);
-        final boolean distress = result.kind == CompanionEngine.Kind.DISTRESS;
-        // La réponse est rédigée dans la langue de la question
-        final String replyLanguage = CompanionEngine.replyLanguage(result.language, preferredLanguage);
-
-        // 2. Message de l'utilisatrice (langue détectée + indicateur de détresse)
-        ChatMessage userMsg = new ChatMessage();
-        userMsg.sessionId = sessionId;
-        userMsg.role = ChatMessage.ROLE_USER;
-        userMsg.text = question;
-        userMsg.timestamp = DateUtils.nowUtc();
-        userMsg.topicTag = result.topic;
-        userMsg.distress = distress;
-        userMsg.language = result.language;
-        chatDao.addMessage(userMsg, result.language, null, null);
-        ajouter(userMsg);
-
-        // 3. Détresse : événement de sécurité IMMÉDIAT (avant même l'affichage)
-        if (distress) {
-            chatDao.addSafetyEvent(userPid, sessionId, result.severity);
-        }
-
-        // 4. Réponse du compagnon après un court délai (la carte détresse s'affiche sans délai)
+        busy = true;
         fabSend.setEnabled(false);
-        tvTyping.setVisibility(distress ? View.GONE : View.VISIBLE);
-        handler.postDelayed(new Runnable() {
-            @Override
-            public void run() {
-                ChatMessage reply = construireReponse(result, replyLanguage);
-                chatDao.addMessage(reply, replyLanguage, latency, kbVersion());
+        tvTyping.setVisibility(View.VISIBLE);
+        final long start = System.currentTimeMillis();
+
+        // 1. Le serveur enregistre la question, l'analyse et crée l'alerte de sécurité si besoin
+        Async.run(this, () -> {
+            if (sessionId == null) sessionId = chatDao.createSession();
+            return chatDao.ask(sessionId, question);
+        }, result -> {
+            // 2. Message de l'utilisatrice (langue détectée + indicateur de détresse)
+            ajouter(result.question);
+            final ChatDao.Analysis a = result.analysis;
+            final ChatMessage reply = construireReponse(a);
+
+            // 3. Réponse du compagnon après un court délai (la carte détresse s'affiche sans délai)
+            tvTyping.setVisibility(a.isDistress() ? View.GONE : View.VISIBLE);
+            handler.postDelayed(() -> {
                 ajouter(reply);
                 tvTyping.setVisibility(View.GONE);
+                busy = false;
                 fabSend.setEnabled(true);
-            }
-        }, distress ? 0 : REPLY_DELAY_MS);
+                final int latency = (int) Math.min(Integer.MAX_VALUE, System.currentTimeMillis() - start);
+                // 4. La réponse est enregistrée (temps de réponse, version de la base de fiches)
+                Async.run(this, () -> chatDao.addReply(reply, latency), id -> {
+                    int pos = messages.indexOf(reply);
+                    if (pos >= 0) adapter.notifyItemChanged(pos);   // la note devient possible
+                }, e -> true);   // non enregistrée : la réponse reste affichée
+            }, a.isDistress() ? 0 : REPLY_DELAY_MS);
+        }, e -> {
+            tvTyping.setVisibility(View.GONE);
+            busy = false;
+            fabSend.setEnabled(true);
+            etMessage.setText(question);   // rien n'est perdu : elle peut renvoyer
+            return false;
+        });
     }
 
     /**
      * Transforme le résultat de l'analyse en message du compagnon,
      * rédigé dans la langue de la question (français, arabe standard ou darija).
      */
-    private ChatMessage construireReponse(CompanionEngine.Result r, String language) {
+    private ChatMessage construireReponse(ChatDao.Analysis r) {
+        String language = r.replyLanguage == null ? AppConstants.LANGUAGES[0] : r.replyLanguage;
         Context lc = LocalizedText.forLanguage(this, language); // textes dans la bonne langue
         ChatMessage m = new ChatMessage();
         m.sessionId = sessionId;
@@ -234,30 +234,30 @@ public class ChatActivity extends AppCompatActivity implements ChatAdapter.Liste
         m.timestamp = DateUtils.nowUtc();
         m.language = language;
 
-        switch (r.kind) {
-            case DISTRESS:
+        switch (r.kind == null ? "" : r.kind) {
+            case "DISTRESS":
                 m.topicTag = ChatMessage.TAG_DISTRESS;
                 m.distress = true;
                 m.text = lc.getString(R.string.chat_distress_title) + "\n" + lc.getString(R.string.chat_distress_text);
                 break;
-            case DOSAGE:
+            case "DOSAGE":
                 m.topicTag = ChatMessage.TAG_MEDICAL_LIMIT;
                 m.text = lc.getString(R.string.chat_dosage);
                 break;
-            case DIAGNOSIS:
+            case "DIAGNOSIS":
                 m.topicTag = ChatMessage.TAG_MEDICAL_LIMIT;
                 m.text = lc.getString(R.string.chat_diagnosis);
                 break;
-            case ANSWER:
+            case "ANSWER":
                 m.topicTag = r.topic;
-                m.contentId = r.item.contentId;
-                m.contentTitle = r.item.title;
-                String text = lc.getString(R.string.chat_answer_intro_fmt, r.item.title, r.excerpt);
+                m.contentId = r.contentId;
+                m.contentTitle = r.contentTitle;
+                String text = lc.getString(R.string.chat_answer_intro_fmt, r.contentTitle, r.excerpt);
                 // La fiche n'existe pas dans la langue de la question : on le signale
-                if (!language.equals(r.item.language)) {
+                if (r.contentLanguage != null && !language.equals(r.contentLanguage)) {
                     text += "\n\n" + lc.getString(R.string.chat_answer_other_language_fmt,
                             LabelUtils.label(lc, R.array.content_languages,
-                                    AppConstants.CONTENT_LANGUAGES, r.item.language));
+                                    AppConstants.CONTENT_LANGUAGES, r.contentLanguage));
                 }
                 m.text = text + "\n\n" + lc.getString(R.string.chat_answer_outro);
                 break;
@@ -267,11 +267,6 @@ public class ChatActivity extends AppCompatActivity implements ChatAdapter.Liste
                 break;
         }
         return m;
-    }
-
-    /** Version de la base de contenus au format KB-YYYYMMDD. */
-    private String kbVersion() {
-        return "KB-" + DateUtils.todayUtc().replace("-", "");
     }
 
     private void ajouter(ChatMessage m) {
@@ -301,10 +296,12 @@ public class ChatActivity extends AppCompatActivity implements ChatAdapter.Liste
     }
 
     @Override
-    public void onRate(ChatMessage message, int rating) {
-        chatDao.setFeedback(message.messageId, rating);
-        message.feedback = rating;
-        adapter.notifyItemChanged(messages.indexOf(message));
+    public void onRate(final ChatMessage message, final int rating) {
+        if (message.messageId == null) return;   // réponse pas encore enregistrée
+        Async.exec(this, () -> chatDao.setFeedback(message.messageId, rating), () -> {
+            message.feedback = rating;
+            adapter.notifyItemChanged(messages.indexOf(message));
+        });
     }
 
     // ============================================================= Navigation
@@ -322,7 +319,9 @@ public class ChatActivity extends AppCompatActivity implements ChatAdapter.Liste
     protected void onDestroy() {
         handler.removeCallbacksAndMessages(null);
         if (sessionId != null) {
-            chatDao.endSession(sessionId); // date de fin de la conversation
+            final String id = sessionId;
+            final ChatDao dao = chatDao;
+            Async.background(() -> dao.endSession(id)); // date de fin de la conversation
         }
         super.onDestroy();
     }

@@ -16,6 +16,8 @@
 | **B5–B7** ✅ | Bonus back-office : demandes des utilisatrices (accès, correction, suppression exécutée en cascade), journal d'accès consultable, tableau de bord agrégé (seuil de 5 personnes) | B5, B6, B7 |
 | **10a** ✅ | Jeu de données fictif reproductible : 200 utilisatrices, 50 fiches, 30 services, ~700 messages (graine fixe, chargement automatique au démarrage) | Section 7 |
 | **A1** ✅ | Améliorations : barre du bas, « Besoin d'aide ? » partout, carte « Aujourd'hui » et rendez-vous, bilans avec humeur et intensité, bien-être (respiration, relaxation, journal chiffré), résumé PDF médecin ; base v5 | — |
-| 10b | Finitions : tests d'interface (inscription, bilan, conversation avec détresse), dictionnaire des données, README final | Section 6 |
+| **10b** ✅ | Finitions : bcrypt (conversion automatique), tests d'interface sur les 3 parcours + règles de consentement, tests des droits, taille du texte réglable, rôles complémentaires (évaluation des réponses, modules du jeu, registre des consentements, identités) ; base v6 ; dictionnaire des données, documentation de la couche de données, cahier de recette, dossier de conception (cas d'utilisation, MCD, MLD) | Sections 2, 6 |
+| **11** ✅ | Serveur : API REST (Node.js/Express, HTTPS, jetons JWT 15 min + renouvellement, droits et consentement vérifiés à chaque requête, journal d'accès automatique, compagnon et liste de détresse côté serveur, masquage B7) et base centrale PostgreSQL (25 tables, déclencheurs) ; jeu de données fictif chargé par le serveur ; appli reliée à l'API (SQLite v7 = copie hors ligne, synchronisation au retour du réseau) ; 54 tests de l'API, documentation OpenAPI ; lancement par `docker compose up` | Sections 5, 6 |
+| Option | Verrouillage par code ou biométrie, version iOS, envoi réel des SMS (non réalisés) | Section 6 |
 
 Chaque étape livre un ZIP complet du projet, testé avant la suivante.
