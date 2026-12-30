@@ -179,6 +179,18 @@
                 android:layout_marginTop="@dimen/space_m"
                 android:onClick="changerMotDePasse"
                 android:text="@string/bo_profile_save_password" />
+
+            <!-- Déconnexion (déplacée ici depuis l'accueil, plus simple) -->
+            <com.google.android.material.button.MaterialButton
+                style="@style/Widget.Chifaa.Button.Outlined"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_l"
+                android:onClick="seDeconnecter"
+                android:text="@string/bo_logout"
+                android:textColor="@color/brand_raspberry"
+                app:icon="@drawable/ic_logout"
+                app:iconTint="@color/brand_raspberry" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

@@ -131,9 +131,14 @@ public class ConsentRegisterActivity extends StaffBaseActivity {
         poids(card.findViewById(R.id.barGiven), g);
         poids(card.findViewById(R.id.barWithdrawn), w);
         poids(card.findViewById(R.id.barExpired), x);
-        ((TextView) card.findViewById(R.id.purposeLegend)).setText(g + w + x == 0
-                ? getString(inApp ? R.string.consents_none_yet : R.string.consents_none_off_app)
-                : getString(R.string.consents_line_fmt, g, w, x));
+        // Hors application et vide : l'étiquette jaune suffit, pas de phrase en plus
+        TextView legend = card.findViewById(R.id.purposeLegend);
+        if (g + w + x == 0 && !inApp) {
+            legend.setVisibility(View.GONE);
+        } else {
+            legend.setText(g + w + x == 0 ? getString(R.string.consents_none_yet)
+                    : getString(R.string.consents_line_fmt, g, w, x));
+        }
         container.addView(card);
     }
 

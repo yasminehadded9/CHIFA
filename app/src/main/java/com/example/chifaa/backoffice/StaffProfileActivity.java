@@ -1,5 +1,6 @@
 package com.example.chifaa.backoffice;
 
+import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.View;
@@ -12,6 +13,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
 
 import com.example.chifaa.R;
+import com.example.chifaa.activities.WelcomeActivity;
 import com.example.chifaa.database.StaffDao;
 import com.example.chifaa.models.StaffMember;
 import com.example.chifaa.network.Async;
@@ -160,6 +162,22 @@ public class StaffProfileActivity extends StaffBaseActivity {
                 return true;
             }
             return false;
+        });
+    }
+
+    /** android:onClick de « Se déconnecter » : session fermée sur le serveur, puis accueil. */
+    public void seDeconnecter(View v) {
+        final Runnable quitter = () -> {
+            staffSession.logout();
+            Intent i = new Intent(this, WelcomeActivity.class);
+            i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(i);
+            finish();
+        };
+        // Hors ligne : la session est au moins effacée du téléphone
+        Async.exec(this, () -> dao.logout(), quitter, e -> {
+            quitter.run();
+            return true;
         });
     }
 

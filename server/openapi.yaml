@@ -2025,6 +2025,47 @@ paths:
                       - Safety reviewer
                       - Content team
                       - Admin
+                  chart:
+                    type: object
+                    properties:
+                      key:
+                        type: string
+                        enum:
+                          - safety_week
+                          - kb_validated_week
+                          - kb_published
+                          - requests_closed_week
+                          - staff_logins
+                      value:
+                        type: integer
+                      series:
+                        type: array
+                        items:
+                          type: integer
+                      delta:
+                        type: integer
+                        nullable: true
+                      chips:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            key:
+                              type: string
+                            value:
+                              type: number
+                              nullable: true
+                  todo:
+                    type: object
+                    nullable: true
+                    properties:
+                      kind:
+                        type: string
+                      count:
+                        type: integer
+                      ref_id:
+                        type: string
+                        nullable: true
                   stats:
                     type: array
                     items:

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Étape 10 : chargement du jeu de données fictif (administrateur). -->
+<!-- Administrateur : jeu de données fictif (effectifs en lecture seule, chargé par le serveur). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -13,8 +13,7 @@
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_height="match_parent">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -22,60 +21,104 @@
             android:orientation="vertical"
             android:padding="@dimen/space_m">
 
-            <TextView
-                style="@style/Chifaa.SectionTitle"
-                android:text="@string/bo_ds_targets" />
-
-            <com.google.android.material.card.MaterialCardView
-                style="@style/Chifaa.SectionCard"
+            <!-- État : complet ou incomplet -->
+            <LinearLayout
+                android:id="@+id/stateCard"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content">
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_stat_card"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="18dp">
+
+                <FrameLayout
+                    android:id="@+id/stateIconBg"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_icon_tile">
+
+                    <ImageView
+                        android:id="@+id/stateIcon"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_gravity="center"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_check_circle" />
+                </FrameLayout>
 
                 <LinearLayout
-                    android:id="@+id/countRows"
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical" />
-            </com.google.android.material.card.MaterialCardView>
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
+                    <TextView
+                        android:id="@+id/tvState"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/text_primary"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        tools:text="Jeu de données complet" />
+
+                    <TextView
+                        android:id="@+id/tvStateSub"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp"
+                        tools:text="Chargé automatiquement au démarrage du serveur" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Volumes demandés : 4 cartes avec leur barre de progression -->
             <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_m"
-                android:background="@drawable/bg_warning_box"
-                android:padding="14dp"
-                android:text="@string/bo_ds_explain"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp" />
+                android:layout_marginTop="@dimen/space_l"
+                android:text="@string/bo_ds_targets"
+                android:textColor="@color/brand_plum"
+                android:textSize="16sp"
+                android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/tvState"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_m"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                tools:text="Le jeu de données est chargé." />
-
-            <com.google.android.material.progressindicator.LinearProgressIndicator
-                android:id="@+id/progress"
+            <LinearLayout
+                android:id="@+id/countRows"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/space_s"
-                android:indeterminate="true"
-                android:visibility="gone" />
+                android:orientation="vertical" />
+
+            <!-- Aussi générés -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_l"
+                android:text="@string/bo_ds_also"
+                android:textColor="@color/brand_plum"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/alsoRows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_s"
+                android:background="@drawable/bg_kpi_card"
+                android:orientation="vertical"
+                android:paddingStart="16dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="4dp" />
+
+            <!-- Garanties, en 3 lignes courtes -->
+            <LinearLayout
+                android:id="@+id/factRows"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_l"
+                android:orientation="vertical" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnLoad"
-        style="@style/Widget.Chifaa.Button"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_margin="@dimen/space_l"
-        android:onClick="charger"
-        android:text="@string/bo_ds_load"
-        app:backgroundTint="@color/brand_plum"
-        app:icon="@drawable/ic_add"
-        app:iconGravity="textStart" />
 </LinearLayout>

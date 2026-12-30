@@ -115,6 +115,31 @@ public class StaffDao {
     static StaffHome parseHome(JSONObject o) {
         StaffHome h = new StaffHome();
         h.role = Json.str(o, "role");
+        JSONObject c = o.optJSONObject("chart");
+        if (c != null) {
+            StaffHome.Chart ch = new StaffHome.Chart();
+            ch.key = Json.str(c, "key");
+            ch.value = Json.integer(c, "value", 0);
+            org.json.JSONArray series = c.optJSONArray("series");
+            for (int i = 0; series != null && i < series.length(); i++) ch.series.add(series.optInt(i));
+            ch.delta = c.isNull("delta") || !c.has("delta") ? null : c.optInt("delta");
+            ch.avgDays = Json.number(c, "avg_days");
+            ch.staffActive = c.has("staff_active") && !c.isNull("staff_active") ? c.optInt("staff_active") : null;
+            for (JSONObject x : Json.objects(c.optJSONArray("chips"))) {
+                StaffHome.Chip chip = new StaffHome.Chip();
+                chip.key = Json.str(x, "key");
+                chip.value = Json.number(x, "value");
+                ch.chips.add(chip);
+            }
+            h.chart = ch;
+        }
+        JSONObject t = o.optJSONObject("todo");
+        if (t != null) {
+            h.todo = new StaffHome.Todo();
+            h.todo.kind = Json.str(t, "kind");
+            h.todo.count = Json.integer(t, "count", 0);
+            h.todo.refId = Json.str(t, "ref_id");
+        }
         for (JSONObject x : Json.objects(o.optJSONArray("stats"))) h.stats.add(stat(x));
         JSONObject b = o.optJSONObject("badges");
         if (b != null) {

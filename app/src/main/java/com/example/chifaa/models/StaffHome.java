@@ -36,7 +36,36 @@ public class StaffHome {
         public boolean read;
     }
 
+    /** Étiquette de la carte statistique (ex. « 2 critiques en cours »). value null = masqué. */
+    public static class Chip {
+        public String key;
+        public Double value;
+    }
+
+    /**
+     * Carte statistique de l'accueil : un chiffre propre au travail du rôle et sa courbe
+     * sur les 7 derniers jours (le dernier point = aujourd'hui).
+     */
+    public static class Chart {
+        public String key;          // safety_week, kb_validated_week, kb_published, requests_closed_week, staff_logins
+        public int value;
+        public final List<Integer> series = new ArrayList<>();
+        public Integer delta;       // écart avec la semaine précédente, ou nouveautés de la semaine
+        public Double avgDays;      // délai moyen de traitement des demandes
+        public Integer staffActive; // membres actifs (administrateur)
+        public final List<Chip> chips = new ArrayList<>();
+    }
+
+    /** La chose la plus importante à faire, affichée sous la carte. */
+    public static class Todo {
+        public String kind;
+        public int count;
+        public String refId;   // l'élément à ouvrir directement (alerte, fiche, service, demande)
+    }
+
     public String role;
+    public Chart chart;
+    public Todo todo;
     public final List<Stat> stats = new ArrayList<>();
     public final Map<String, Integer> badges = new LinkedHashMap<>();
     public final List<Reminder> reminders = new ArrayList<>();

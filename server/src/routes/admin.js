@@ -191,12 +191,143 @@ module.exports = function adminRoutes() {
       await audit.log(req.staff.id, 'aggregates', 'home', 'Read', 'Analysis');
     }
 
+    // Carte statistique de l'accueil : un chiffre propre au travail du rôle, sa courbe sur les
+    // 7 derniers jours (le dernier point = aujourd'hui) et 2 ou 3 étiquettes. Plus une seule
+    // chose « à faire » (la plus importante), affichée sous la carte.
+    const { chart, todo } = await homeChart(req.staff, role);
+
     const notifications = await notify.list(req.staff);
     res.json({
-      role, stats, badges, reminders, latest, kpis, min_group: C.MIN_GROUP,
+      role, chart, todo, stats, badges, reminders, latest, kpis, min_group: C.MIN_GROUP,
       notifications, unread: notifications.filter((n) => !n.read).length,
     });
   });
+
+  /** Série des 7 derniers jours (du plus ancien à aujourd'hui) à partir d'une requête qui
+   *  renvoie (d DATE, n INT) ; les jours sans ligne valent 0. */
+  const week = async (sql, params = []) => {
+    const rows = await db.many(
+      `SELECT g.d::date AS d, COALESCE(x.n, 0)::int AS n
+         FROM generate_series(CURRENT_DATE - 6, CURRENT_DATE, interval '1 day') AS g(d)
+         LEFT JOIN (${sql}) x ON x.d = g.d::date ORDER BY g.d`, params);
+    return rows.map((r) => r.n);
+  };
+  const sum = (xs) => xs.reduce((a, b) => a + b, 0);
+  /** Identifiant du premier élément à traiter (pour ouvrir directement l'action concernée). */
+  const firstId = async (sql, params = []) => {
+    const r = await db.query(sql, params);
+    return r.rows.length ? String(r.rows[0].id) : null;
+  };
+
+  async function homeChart(staff, role) {
+    if (role === rights.SAFETY_REVIEWER) {
+      const series = await week(
+        'SELECT flagged_at::date AS d, COUNT(*) AS n FROM safety_events WHERE flagged_at >= CURRENT_DATE - 6 GROUP BY 1');
+      const previous = await count(
+        "SELECT COUNT(*)::int AS n FROM safety_events WHERE flagged_at >= CURRENT_DATE - 13 AND flagged_at < CURRENT_DATE - 6");
+      const critical = await count(
+        "SELECT COUNT(*)::int AS n FROM safety_events WHERE event_status IN ('Open', 'In progress') AND severity = 'Critical'");
+      const open = await count("SELECT COUNT(*)::int AS n FROM safety_events WHERE event_status = 'Open'");
+      const resolved = await count("SELECT COUNT(*)::int AS n FROM safety_events WHERE resolved_at >= now() - interval '7 days'");
+      const delay = await db.one(
+        "SELECT AVG(EXTRACT(EPOCH FROM (resolved_at - flagged_at)) / 3600)::float AS h FROM safety_events WHERE resolved_at >= now() - interval '30 days'");
+      return {
+        chart: { key: 'safety_week', value: sum(series), series, delta: sum(series) - previous,
+          chips: [{ key: 'critical_open', value: critical }, { key: 'resolved_7d', value: resolved },
+            { key: 'avg_hours', value: round1(delay.h) }] },
+        todo: critical > 0
+          ? { kind: 'safety_critical', count: critical, ref_id: await firstId(
+            "SELECT event_id AS id FROM safety_events WHERE event_status IN ('Open', 'In progress') AND severity = 'Critical' ORDER BY flagged_at LIMIT 1") }
+          : open > 0 ? { kind: 'safety_open', count: open, ref_id: await firstId(
+            "SELECT event_id AS id FROM safety_events WHERE event_status = 'Open' ORDER BY flagged_at LIMIT 1") } : null,
+      };
+    }
+    if (role === rights.CLINICAL_REVIEWER) {
+      const series = await week(
+        "SELECT review_date AS d, COUNT(*) AS n FROM kb_items WHERE clinical_reviewer = $1 AND review_date >= CURRENT_DATE - 6 GROUP BY 1",
+        [staff.id]);
+      const drafts = await count("SELECT COUNT(*)::int AS n FROM kb_items WHERE approval_status = 'Draft'");
+      const verdicts = await db.one(
+        `SELECT COUNT(*)::int AS total, COUNT(*) FILTER (WHERE verdict = 'Appropriate')::int AS ok
+           FROM answer_reviews WHERE reviewed_at >= now() - interval '7 days'`);
+      const answers = await count(
+        `SELECT COUNT(*)::int AS n FROM messages a
+          WHERE a.sender_role = 'AI' AND NOT EXISTS (SELECT 1 FROM answer_reviews r WHERE r.message_id = a.message_id)`);
+      return {
+        chart: { key: 'kb_validated_week', value: sum(series), series,
+          chips: [{ key: 'answers_ok_pct', value: verdicts.total ? Math.round((100 * verdicts.ok) / verdicts.total) : null },
+            { key: 'kb_to_review', value: drafts }] },
+        todo: drafts > 0
+          ? { kind: 'kb_to_review', count: drafts, ref_id: await firstId(
+            "SELECT content_id AS id FROM kb_items WHERE approval_status = 'Draft' ORDER BY content_id LIMIT 1") }
+          : answers > 0 ? { kind: 'answers_to_review', count: answers, ref_id: null } : null,
+      };
+    }
+    if (role === rights.CONTENT_TEAM) {
+      // Fiches en ligne chaque jour : validées à cette date, pas encore expirées, non retirées
+      const days = await db.many(
+        `SELECT (SELECT COUNT(*) FROM kb_items k
+                  WHERE k.approval_status = 'Clinically approved' AND k.review_date <= g.d::date
+                    AND (k.expiry_date IS NULL OR k.expiry_date >= g.d::date))::int AS n
+           FROM generate_series(CURRENT_DATE - 6, CURRENT_DATE, interval '1 day') AS g(d) ORDER BY g.d`);
+      const series = days.map((r) => r.n);
+      const newThisWeek = await count(
+        "SELECT COUNT(*)::int AS n FROM kb_items WHERE approval_status = 'Clinically approved' AND review_date >= CURRENT_DATE - 6");
+      const orgs = await db.one(
+        `SELECT COUNT(*)::int AS total,
+                COUNT(*) FILTER (WHERE verified_date >= CURRENT_DATE - interval '12 months')::int AS fresh FROM organisations`);
+      const drafts = await count("SELECT COUNT(*)::int AS n FROM kb_items WHERE approval_status = 'Draft'");
+      const outdated = orgs.total - orgs.fresh;
+      const soon = await count(
+        `SELECT COUNT(*)::int AS n FROM organisations
+          WHERE verified_date >= CURRENT_DATE - interval '12 months' AND verified_date < CURRENT_DATE - interval '11 months'`);
+      return {
+        chart: { key: 'kb_published', value: series[6], series, delta: newThisWeek,
+          chips: [{ key: 'directory_fresh_pct', value: orgs.total ? Math.round((100 * orgs.fresh) / orgs.total) : null },
+            { key: 'kb_drafts', value: drafts }] },
+        todo: outdated > 0 || soon > 0
+          ? { kind: outdated > 0 ? 'org_outdated' : 'org_due_soon', count: outdated > 0 ? outdated : soon,
+            ref_id: await firstId('SELECT org_id AS id FROM organisations ORDER BY verified_date, org_id LIMIT 1') }
+          : null,
+      };
+    }
+    if (role === rights.DATA_STEWARD) {
+      const series = await week(
+        'SELECT closed_at AS d, COUNT(*) AS n FROM data_requests WHERE closed_at >= CURRENT_DATE - 6 GROUP BY 1');
+      const delay = await db.one(
+        'SELECT AVG(closed_at - received_at)::float AS days FROM data_requests WHERE closed_at >= CURRENT_DATE - 30');
+      const open = await count('SELECT COUNT(*)::int AS n FROM data_requests WHERE closed_at IS NULL');
+      const deletions = await count(
+        "SELECT COUNT(*)::int AS n FROM data_requests WHERE closed_at IS NULL AND record_type = 'Deletion request'");
+      const withdrawn = await count("SELECT COUNT(*)::int AS n FROM consents WHERE withdrawn_at >= now() - interval '30 days'");
+      return {
+        chart: { key: 'requests_closed_week', value: sum(series), series, avg_days: round1(delay.days),
+          chips: [{ key: 'requests_open', value: open }, { key: 'consents_withdrawn_30d', value: withdrawn }] },
+        todo: open > 0
+          ? { kind: deletions > 0 ? 'requests_deletion' : 'requests_open', count: deletions > 0 ? deletions : open,
+            ref_id: await firstId(
+              `SELECT request_id AS id FROM data_requests WHERE closed_at IS NULL
+                ORDER BY (record_type = 'Deletion request') DESC, received_at, request_id LIMIT 1`) }
+          : null,
+      };
+    }
+    // Administrateur : l'activité de l'équipe (membres connectés par jour), pas celle des utilisatrices
+    const series = await week(
+      `SELECT created_at::date AS d, COUNT(DISTINCT staff_id) AS n FROM auth_refresh_tokens
+        WHERE subject_type = 'staff' AND created_at >= CURRENT_DATE - 6 GROUP BY 1`);
+    const active = await count('SELECT COUNT(*)::int AS n FROM staff WHERE active');
+    const inactive = await count('SELECT COUNT(*)::int AS n FROM staff WHERE NOT active');
+    const users = await count('SELECT COUNT(*)::int AS n FROM users WHERE last_active_date >= CURRENT_DATE - 30');
+    const roles = await db.many('SELECT role FROM staff WHERE active GROUP BY role');
+    const missing = C.STAFF_ROLES.filter((x) => x !== rights.ADMIN && !roles.some((y) => y.role === x));
+    return {
+      chart: { key: 'staff_logins', value: series[6], series, staff_active: active,
+        chips: [{ key: 'staff_inactive', value: inactive },
+          // agrégat sur les utilisatrices : masqué sous 5 personnes
+          { key: 'users_active_30d', value: users >= C.MIN_GROUP ? users : null }] },
+      todo: missing.length ? { kind: 'roles_missing', count: missing.length, ref_id: null } : null,
+    };
+  }
 
   /** POST /admin/notifications/read { ids? } : marque comme lues (toutes si ids est absent). */
   r.post('/notifications/read', only(null), async (req, res) => {
@@ -814,7 +945,12 @@ module.exports = function adminRoutes() {
 
   r.get('/dataset', only('manageAccounts'), async (req, res) => {
     const n = async (t) => (await db.one(`SELECT COUNT(*)::int AS n FROM ${t}`)).n;
-    res.json({ users: await n('users'), kb_items: await n('kb_items'), organisations: await n('organisations'), messages: await n('messages') });
+    res.json({
+      users: await n('users'), kb_items: await n('kb_items'), organisations: await n('organisations'), messages: await n('messages'),
+      // aussi générés (effectifs seulement, aucune donnée personnelle)
+      consents: await n('consents'), health_checkins: await n('health_checkins'),
+      safety_events: await n('safety_events'), survey_responses: await n('survey_responses'),
+    });
   });
 
   return r;

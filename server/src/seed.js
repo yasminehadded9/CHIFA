@@ -28,10 +28,53 @@ async function isSeeded(client) {
   return (await client.query('SELECT 1 FROM identities WHERE phone_hash = $1', [phone1])).rowCount > 0;
 }
 
+/**
+ * Noms des services de démonstration renommés (sans « Démo » dans le nom : l'annuaire affiche
+ * déjà « Services et numéros fictifs »). Appliqué aussi à une base déjà remplie, seulement si
+ * le nom n'a pas été modifié depuis par l'équipe contenu.
+ */
+const ORG_RENAMES = [
+  ['ORG-001', "Service d'oncologie – Hôpital de démonstration", "Service d'oncologie – Hôpital central, Tunis"],
+  ['ORG-002', "Écoute et soutien psychologique – Espace Démo", "Écoute et soutien psychologique – Espace Sérénité"],
+  ['ORG-003', "Permanence juridique – Association fictive", "Permanence juridique – Association Droits et Santé"],
+  ['ORG-004', "Atelier perruques et prothèses – Boutique Démo", "Atelier perruques et prothèses – Tunis centre"],
+  ['ORG-005', "Guichet d'aide CNAM – Bureau de démonstration", "Guichet d'aide CNAM – Bureau central, Tunis"],
+  ['ORG-006', "Consultation de fertilité – Clinique Démo", "Consultation de fertilité – Clinique des Jasmins"],
+  ['ORG-009', "Aide financière ponctuelle – Fonds Démo", "Aide financière ponctuelle – Fonds solidaire"],
+  ['ORG-010', "Soutien psychologique – Centre régional (démo)", "Soutien psychologique – Centre régional de Nabeul"],
+  ['ORG-011', "Association d'entraide – Cap Bon (démo)", "Association d'entraide – Cap Bon"],
+  ['ORG-012', "Unité d'oncologie – Hôpital régional (démo)", "Unité d'oncologie – Hôpital régional de Bizerte"],
+  ['ORG-013', "Transport vers Tunis pour les séances – Démo", "Transport vers Tunis pour les séances – Jendouba"],
+  ['ORG-014', "Accompagnement CNAM – Le Kef (démo)", "Accompagnement CNAM – Le Kef"],
+  ['ORG-015', "Service d'oncologie – Kairouan (démo)", "Service d'oncologie – Kairouan"],
+  ['ORG-016', "Écoute psychologique par téléphone – Démo", "Écoute psychologique par téléphone"],
+  ['ORG-017', "Centre d'oncologie du Sahel (démo)", "Centre d'oncologie du Sahel"],
+  ['ORG-018', "Préservation de la fertilité – Sousse (démo)", "Préservation de la fertilité – Sousse"],
+  ['ORG-019', "Conseil juridique gratuit – Sousse (démo)", "Conseil juridique gratuit – Sousse"],
+  ['ORG-020', "Perruques solidaires – Monastir (démo)", "Perruques solidaires – Monastir"],
+  ['ORG-021', "Service d'oncologie – CHU de démonstration, Sfax", "Service d'oncologie – CHU de Sfax"],
+  ['ORG-022', "Soutien psychologique – Sfax (démo)", "Soutien psychologique – Sfax"],
+  ['ORG-023', "Groupe de femmes en rémission – Sfax (démo)", "Groupe de femmes en rémission – Sfax"],
+  ['ORG-024', "Aide aux frais de traitement – Sfax (démo)", "Aide aux frais de traitement – Sfax"],
+  ['ORG-025', "Guichet CNAM – Sfax (démo)", "Guichet CNAM – Sfax"],
+  ['ORG-026', "Navette vers Sfax pour les soins – Gafsa (démo)", "Navette vers Sfax pour les soins – Gafsa"],
+  ['ORG-027', "Assistance juridique – Gabès (démo)", "Assistance juridique – Gabès"],
+  ['ORG-028', "Prothèses mammaires externes – Gabès (démo)", "Prothèses mammaires externes – Gabès"],
+  ['ORG-029', "Fonds d'entraide du Sud (démo)", "Fonds d'entraide du Sud"],
+  ['ORG-030', "Consultation fertilité itinérante (démo)", "Consultation fertilité itinérante"]
+];
+
+async function renameDemoOrganisations(client) {
+  for (const [id, before, after] of ORG_RENAMES) {
+    await client.query('UPDATE organisations SET org_name = $3 WHERE org_id = $1 AND org_name = $2', [id, before, after]);
+  }
+}
+
 async function seed({ log = console.log } = {}) {
   const data = JSON.parse(fs.readFileSync(DATASET, 'utf8'));
   return db.tx(async (client) => {
     await client.query('LOCK TABLE users IN EXCLUSIVE MODE');
+    await renameDemoOrganisations(client);
     if (await isSeeded(client)) return false;
 
     // 1. Relecteur clinique de démonstration (signe les fiches fictives)

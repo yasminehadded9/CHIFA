@@ -3,6 +3,7 @@ package com.example.chifaa.backoffice;
 import android.content.Intent;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -11,12 +12,10 @@ import android.widget.Toast;
 
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.ColorUtils;
-import androidx.core.widget.NestedScrollView;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.chifaa.R;
-import com.example.chifaa.activities.WelcomeActivity;
 import com.example.chifaa.adapters.DashboardAdapter;
 import com.example.chifaa.database.StaffDao;
 import com.example.chifaa.models.DashboardTile;
@@ -25,19 +24,23 @@ import com.example.chifaa.network.Async;
 import com.example.chifaa.utils.AppConstants;
 import com.example.chifaa.utils.LabelUtils;
 import com.example.chifaa.utils.NewsTracker;
+import com.example.chifaa.views.SparklineView;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
+import java.util.TimeZone;
 
 /**
- * Accueil du back-office, ADAPTÉ AU RÔLE connecté (GET /admin/home) :
- *  - responsable des données et administrateur : indicateurs agrégés B7 en haut (supervision) ;
- *  - chiffres clés du rôle (alertes ouvertes, fiches à relire, services à revérifier…) ;
- *  - « À traiter » : rappels calculés par le serveur (et dernières alertes pour le référent) ;
- *  - notifications : nouvelle fiche à relire, fiche validée ou retirée, alerte, demande… ;
- *  - modules autorisés au rôle, avec une pastille du nombre d'éléments à traiter.
- * Chaque rôle ne reçoit que SES chiffres : le serveur les calcule selon le rôle relu en base.
+ * Accueil du back-office, ADAPTÉ AU RÔLE connecté (GET /admin/home), volontairement simple :
+ *  1. le bandeau : bonjour, rôle, cloche (notifications), avatar (Mon profil) ;
+ *  2. une carte statistique sur le travail du rôle : un chiffre, la courbe des 7 derniers
+ *     jours (aujourd'hui surligné) et 2 ou 3 étiquettes ;
+ *  3. une seule chose « à faire », la plus importante, avec son bouton ;
+ *  4. les espaces du rôle, avec une pastille du nombre d'éléments à traiter.
+ * Le serveur calcule tout selon le rôle relu en base : chaque rôle ne reçoit que ses chiffres.
  */
 public class BackofficeHomeActivity extends StaffBaseActivity implements DashboardAdapter.OnTileClickListener {
 
@@ -45,8 +48,6 @@ public class BackofficeHomeActivity extends StaffBaseActivity implements Dashboa
             T_DIRECTORY = 104, T_REQUESTS = 105,
             T_LOG = 106, T_DATASET = 108,
             T_REVIEW = 109, T_GAME = 110, T_CONSENTS = 111, T_IDENTITY = 112;
-
-    private StaffHome home;
 
     @Override
     protected boolean isAllowed(String role) {
@@ -58,6 +59,8 @@ public class BackofficeHomeActivity extends StaffBaseActivity implements Dashboa
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_backoffice_home);
         staffSession = new StaffSession(this);
+        // Coins arrondis de la carte aussi pour son décor
+        findViewById(R.id.cardStat).setClipToOutline(true);
     }
 
     @Override
@@ -65,6 +68,7 @@ public class BackofficeHomeActivity extends StaffBaseActivity implements Dashboa
         super.onResume();
         if (!staffSession.isValid()) return;   // déjà renvoyé à la connexion
         afficherEntete(role());
+        afficherJours();
         afficherTuiles(role(), null);
         charger();
     }
@@ -72,317 +76,259 @@ public class BackofficeHomeActivity extends StaffBaseActivity implements Dashboa
     /** Accueil du rôle ; le rôle est relu par le serveur (un changement s'applique tout de suite). */
     private void charger() {
         Async.run(this, () -> new StaffDao(this).home(), h -> {
-            home = h;
             if (h.role != null && !h.role.equals(role())) {
                 staffSession.setRole(h.role);
                 afficherEntete(h.role);
             }
-            afficherKpis(h);
-            afficherChiffres(h);
-            afficherATraiter(h);
-            afficherNotifications(h);
+            afficherStatistique(h.chart);
+            afficherAFaire(h.todo);
+            afficherCloche(h.unread);
             afficherTuiles(role(), h);
         }, e -> {
             if (e.isSessionExpired()) return false;   // retour à la connexion (comportement par défaut)
-            // Hors ligne : les modules restent accessibles, les chiffres seront chargés au retour
-            ((TextView) findViewById(R.id.tvNotifsEmpty)).setText(R.string.bo_home_offline);
-            findViewById(R.id.tvNotifsEmpty).setVisibility(View.VISIBLE);
+            // Hors ligne : les espaces restent accessibles, les chiffres reviendront avec le réseau
+            ((TextView) findViewById(R.id.tvStatTitle)).setText(R.string.bo_home_offline);
             return true;
         });
     }
 
-    // ------------------------------------------------------------------ en-tête
+    // ------------------------------------------------------------------ bandeau
 
     private void afficherEntete(String role) {
         String roleLabel = LabelUtils.label(this, R.array.staff_roles, AppConstants.STAFF_ROLES, role);
-        ((TextView) findViewById(R.id.tvStaff)).setText(getString(R.string.bo_home_hello_fmt, staffId(), roleLabel));
-        ((TextView) findViewById(R.id.tvMission)).setText(mission(role));
+        ((TextView) findViewById(R.id.tvHello)).setText(getString(R.string.bo_home_hello_short_fmt, staffId()));
+        ((TextView) findViewById(R.id.tvRoleLine)).setText(roleLabel + " · " + getString(mission(role)));
+        ((TextView) findViewById(R.id.tvAvatar)).setText(StaffRoles.prefix(role));
     }
 
-    /** Une phrase qui rappelle ce que fait ce rôle (et seulement lui). */
+    /** Quelques mots sur ce que fait ce rôle (et seulement lui). */
     static int mission(String role) {
-        if (StaffRoles.SAFETY_REVIEWER.equals(role)) return R.string.bo_mission_safety;
-        if (StaffRoles.CLINICAL_REVIEWER.equals(role)) return R.string.bo_mission_clinical;
-        if (StaffRoles.CONTENT_TEAM.equals(role)) return R.string.bo_mission_content;
-        if (StaffRoles.DATA_STEWARD.equals(role)) return R.string.bo_mission_data;
-        return R.string.bo_mission_admin;
+        if (StaffRoles.SAFETY_REVIEWER.equals(role)) return R.string.bo_mission_short_safety;
+        if (StaffRoles.CLINICAL_REVIEWER.equals(role)) return R.string.bo_mission_short_clinical;
+        if (StaffRoles.CONTENT_TEAM.equals(role)) return R.string.bo_mission_short_content;
+        if (StaffRoles.DATA_STEWARD.equals(role)) return R.string.bo_mission_short_data;
+        return R.string.bo_mission_short_admin;
     }
 
-    // ------------------------------------------------------- chiffres et KPI
+    private void afficherCloche(int unread) {
+        TextView bell = findViewById(R.id.tvBellCount);
+        String text = NewsTracker.badgeText(unread);
+        bell.setText(text);
+        bell.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+        findViewById(R.id.btnBell).setContentDescription(unread > 0
+                ? getString(R.string.bo_notifs_title_fmt, unread) : getString(R.string.bo_notifs_title));
+    }
 
-    /** B7 en haut de la page (supervision), et non dans une tuile. */
-    private void afficherKpis(StaffHome h) {
-        View section = findViewById(R.id.sectionKpis);
-        LinearLayout strip = findViewById(R.id.kpiStrip);
-        strip.removeAllViews();
-        if (h.kpis == null) {
-            section.setVisibility(View.GONE);
+    // ------------------------------------------------------- carte statistique
+
+    /** Les 7 derniers jours (UTC, comme le serveur), le dernier = aujourd'hui, surligné. */
+    private void afficherJours() {
+        LinearLayout row = findViewById(R.id.dayRow);
+        row.removeAllViews();
+        SimpleDateFormat fmt = new SimpleDateFormat("EEE", Locale.getDefault());
+        fmt.setTimeZone(TimeZone.getTimeZone("UTC"));
+        Calendar cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
+        cal.add(Calendar.DAY_OF_YEAR, -6);
+        for (int i = 0; i < 7; i++) {
+            TextView day = new TextView(this);
+            String label = fmt.format(cal.getTime()).replace(".", "");
+            day.setText(label.isEmpty() ? label : Character.toUpperCase(label.charAt(0)) + label.substring(1));
+            day.setGravity(Gravity.CENTER);
+            day.setTextSize(12);
+            boolean today = i == 6;
+            if (today) {
+                day.setBackgroundResource(R.drawable.bg_day_today);
+                day.setTextColor(ContextCompat.getColor(this, R.color.white));
+                day.setTypeface(day.getTypeface(), android.graphics.Typeface.BOLD);
+            } else {
+                day.setTextColor(ContextCompat.getColor(this, R.color.text_secondary));
+            }
+            row.addView(day, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+            cal.add(Calendar.DAY_OF_YEAR, 1);
+        }
+    }
+
+    private void afficherStatistique(StaffHome.Chart c) {
+        if (c == null) {
+            // Serveur d'une version précédente (sans la carte) : on le dit plutôt qu'une carte vide
+            ((TextView) findViewById(R.id.tvStatValue)).setText(R.string.bo_home_no_value);
+            ((TextView) findViewById(R.id.tvStatTitle)).setText(R.string.bo_home_stats_unavailable);
+            ((TextView) findViewById(R.id.tvStatSub)).setText(R.string.bo_home_stats_unavailable_sub);
             return;
         }
-        section.setVisibility(View.VISIBLE);
-        for (StaffHome.Stat s : h.kpis) {
-            String value = s.masked ? getString(R.string.bo_stats_masked) : format(s.key, s.value);
-            strip.addView(carte(value, getString(kpiLabel(s.key)), "info", v -> ouvrirTableauDeBord(null)));
+        TextView value = findViewById(R.id.tvStatValue);
+        TextView title = findViewById(R.id.tvStatTitle);
+        TextView sub = findViewById(R.id.tvStatSub);
+        value.setText(String.format(Locale.getDefault(), "%d", c.value));
+        title.setText(titreStat(c.key));
+        sub.setText(sousTitreStat(c));
+        ((SparklineView) findViewById(R.id.sparkline)).setValues(c.series);
+
+        LinearLayout chips = findViewById(R.id.chipRow);
+        chips.removeAllViews();
+        for (StaffHome.Chip chip : c.chips) {
+            String text = texteEtiquette(chip);
+            if (text == null) continue;
+            TextView t = new TextView(this);
+            t.setText(text);
+            t.setTextSize(12);
+            t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
+            t.setTextColor(ContextCompat.getColor(this, R.color.brand_plum_light));
+            t.setBackgroundResource(R.drawable.bg_chip_white);
+            int px = getResources().getDimensionPixelSize(R.dimen.space_s);
+            t.setPadding(px + 2, px / 2 + 1, px + 2, px / 2 + 1);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            lp.setMarginEnd(px);
+            chips.addView(t, lp);
         }
+        // Responsable des données et administrateur : le détail du tableau de bord
+        findViewById(R.id.tvStatMore).setVisibility(StaffRoles.canSeeStats(role()) ? View.VISIBLE : View.GONE);
+        findViewById(R.id.cardStat).setContentDescription(value.getText() + " " + title.getText() + ", " + sub.getText());
     }
 
-    private void afficherChiffres(StaffHome h) {
-        LinearLayout strip = findViewById(R.id.statStrip);
-        strip.removeAllViews();
-        boolean any = !h.stats.isEmpty();
-        findViewById(R.id.tvStatsTitle).setVisibility(any ? View.VISIBLE : View.GONE);
-        findViewById(R.id.statScroll).setVisibility(any ? View.VISIBLE : View.GONE);
-        for (StaffHome.Stat s : h.stats) {
-            final Class<?> target = cibleChiffre(s.key);
-            strip.addView(carte(format(s.key, s.value), getString(statLabel(s.key)), s.tone,
-                    target == null ? null : v -> ouvrir(target, null, null)));
-        }
-    }
-
-    private View carte(String value, String label, String tone, View.OnClickListener click) {
-        View card = getLayoutInflater().inflate(R.layout.item_kpi, (LinearLayout) findViewById(R.id.statStrip), false);
-        int color = ContextCompat.getColor(this, toneColor(tone));
-        ((TextView) card.findViewById(R.id.kpiValue)).setText(value);
-        ((TextView) card.findViewById(R.id.kpiValue)).setTextColor("ok".equals(tone) || "info".equals(tone)
-                ? ContextCompat.getColor(this, R.color.text_primary) : color);
-        ((TextView) card.findViewById(R.id.kpiLabel)).setText(label);
-        card.findViewById(R.id.kpiAccent).setBackgroundTintList(ColorStateList.valueOf(color));
-        card.setContentDescription(label + " : " + value);
-        if (click != null) {
-            card.setClickable(true);
-            card.setFocusable(true);
-            card.setOnClickListener(click);
-        }
-        return card;
-    }
-
-    static int toneColor(String tone) {
-        if ("alert".equals(tone)) return R.color.state_error;
-        if ("warn".equals(tone)) return R.color.state_warning;
-        if ("ok".equals(tone)) return R.color.state_success;
-        return R.color.brand_plum;
-    }
-
-    /** Entier, moyenne sur 5 ou durée en heures ; « — » sans donnée. */
-    private String format(String key, Double value) {
-        if (value == null) return getString(R.string.bo_home_no_value);
-        if ("rating".equals(key) || "survey".equals(key)) return String.format(Locale.getDefault(), "%.1f/5", value);
-        if ("safety_avg_hours".equals(key)) return String.format(Locale.getDefault(), "%.1f h", value);
-        return String.format(Locale.getDefault(), "%d", Math.round(value));
-    }
-
-    static int statLabel(String key) {
+    static int titreStat(String key) {
         switch (key == null ? "" : key) {
-            case "safety_open":           return R.string.bo_stat_safety_open;
-            case "safety_critical":       return R.string.bo_stat_safety_critical;
-            case "safety_mine":           return R.string.bo_stat_safety_mine;
-            case "safety_resolved_7d":    return R.string.bo_stat_safety_resolved_7d;
-            case "safety_avg_hours":      return R.string.bo_stat_safety_avg_hours;
-            case "kb_to_review":          return R.string.bo_stat_kb_to_review;
-            case "kb_expiring_30d":       return R.string.bo_stat_kb_expiring_30d;
-            case "answers_to_review":     return R.string.bo_stat_answers_to_review;
-            case "kb_reviewed_by_me":     return R.string.bo_stat_kb_reviewed_by_me;
-            case "kb_drafts":             return R.string.bo_stat_kb_drafts;
-            case "kb_published":          return R.string.bo_stat_kb_published;
-            case "org_outdated":          return R.string.bo_stat_org_outdated;
-            case "org_due_soon":          return R.string.bo_stat_org_due_soon;
-            case "game_inactive":         return R.string.bo_stat_game_inactive;
-            case "requests_open":         return R.string.bo_stat_requests_open;
-            case "requests_deletion":     return R.string.bo_stat_requests_deletion;
-            case "requests_late":         return R.string.bo_stat_requests_late;
-            case "consents_withdrawn_30d": return R.string.bo_stat_consents_withdrawn_30d;
-            case "staff_active":          return R.string.bo_stat_staff_active;
-            case "staff_inactive":        return R.string.bo_stat_staff_inactive;
-            case "roles_missing":         return R.string.bo_stat_roles_missing;
-            default:                      return R.string.bo_home_no_value;
+            case "safety_week":          return R.string.bo_chart_safety_week;
+            case "kb_validated_week":    return R.string.bo_chart_kb_validated_week;
+            case "kb_published":         return R.string.bo_chart_kb_published;
+            case "requests_closed_week": return R.string.bo_chart_requests_closed_week;
+            case "staff_logins":         return R.string.bo_chart_staff_logins;
+            default:                     return R.string.bo_home_no_value;
         }
     }
 
-    static int kpiLabel(String key) {
-        switch (key == null ? "" : key) {
-            case "active":        return R.string.bo_stats_active;
-            case "registered":    return R.string.bo_stats_registered;
-            case "rating":        return R.string.bo_stats_rating_companion;
-            case "survey":        return R.string.bo_stats_rating_survey;
-            case "safety_active": return R.string.bo_kpi_safety_active;
-            default:              return R.string.bo_home_no_value;
+    private String sousTitreStat(StaffHome.Chart c) {
+        switch (c.key == null ? "" : c.key) {
+            case "safety_week":
+                if (c.delta == null || c.delta == 0) return getString(R.string.bo_chart_sub_week_same);
+                return c.delta < 0 ? getString(R.string.bo_chart_sub_week_less_fmt, -c.delta)
+                        : getString(R.string.bo_chart_sub_week_more_fmt, c.delta);
+            case "kb_validated_week":
+                return getString(R.string.bo_chart_sub_by_you_week);
+            case "kb_published":
+                return getString(R.string.bo_chart_sub_new_week_fmt, c.delta == null ? 0 : c.delta);
+            case "requests_closed_week":
+                return c.avgDays == null ? getString(R.string.bo_chart_sub_week)
+                        : getString(R.string.bo_chart_sub_avg_days_fmt, String.format(Locale.getDefault(), "%.1f", c.avgDays));
+            case "staff_logins":
+                return getString(R.string.bo_chart_sub_team_today_fmt, c.staffActive == null ? 0 : c.staffActive);
+            default:
+                return "";
         }
     }
 
-    /** Écran ouvert par un chiffre (seulement ceux du rôle connecté). */
-    private Class<?> cibleChiffre(String key) {
-        if (key == null) return null;
-        if (key.startsWith("safety_")) return SafetyQueueActivity.class;
-        if (key.startsWith("kb_")) return KbAdminActivity.class;
-        if (key.startsWith("answers_")) return AnswerReviewActivity.class;
-        if (key.startsWith("org_")) return DirectoryAdminActivity.class;
-        if (key.startsWith("game_")) return GameAdminActivity.class;
-        if (key.startsWith("requests_")) return RequestsAdminActivity.class;
-        if (key.startsWith("consents_")) return ConsentRegisterActivity.class;
-        if (key.startsWith("staff_") || key.startsWith("roles_")) return StaffAccountsActivity.class;
-        return null;
+    /** Texte d'une étiquette ; null = rien à montrer (pas encore de donnée). */
+    private String texteEtiquette(StaffHome.Chip chip) {
+        String k = chip.key == null ? "" : chip.key;
+        if (chip.value == null) {
+            // Agrégat sur les utilisatrices : masqué sous 5 personnes
+            return "users_active_30d".equals(k) ? getString(R.string.bo_chip_users_active_masked) : null;
+        }
+        long n = Math.round(chip.value);
+        switch (k) {
+            case "critical_open":          return getString(R.string.bo_chip_critical_open_fmt, n);
+            case "resolved_7d":            return getString(R.string.bo_chip_resolved_7d_fmt, n);
+            case "avg_hours":              return getString(R.string.bo_chip_avg_hours_fmt,
+                    String.format(Locale.getDefault(), "%.1f", chip.value));
+            case "answers_ok_pct":         return getString(R.string.bo_chip_answers_ok_fmt, n);
+            case "kb_to_review":           return getString(R.string.bo_chip_kb_to_review_fmt, n);
+            case "directory_fresh_pct":    return getString(R.string.bo_chip_directory_fresh_fmt, n);
+            case "kb_drafts":              return getString(R.string.bo_chip_kb_drafts_fmt, n);
+            case "requests_open":          return getString(R.string.bo_chip_requests_open_fmt, n);
+            case "consents_withdrawn_30d": return getString(R.string.bo_chip_consents_withdrawn_fmt, n);
+            case "staff_inactive":         return getString(R.string.bo_chip_staff_inactive_fmt, n);
+            case "users_active_30d":       return getString(R.string.bo_chip_users_active_fmt, n);
+            default:                       return null;
+        }
     }
 
-    // ---------------------------------------------------------------- à traiter
+    // ------------------------------------------------------------------ à faire
 
-    private void afficherATraiter(StaffHome h) {
-        LinearLayout list = findViewById(R.id.todoList);
-        list.removeAllViews();
-        for (StaffHome.Reminder r : h.reminders) {
-            Class<?> target = cibleRappel(r.kind);
-            ligne(list, iconeRappel(r.kind), "safety_critical".equals(r.kind) || "requests_late".equals(r.kind)
-                            || "org_outdated".equals(r.kind) || "roles_missing".equals(r.kind) ? "alert" : "warn",
-                    getString(texteRappel(r.kind), r.count), null, false,
-                    target == null ? null : v -> ouvrir(target, null, null));
+    private void afficherAFaire(final StaffHome.Todo t) {
+        View row = findViewById(R.id.todoRow);
+        if (t == null || t.count <= 0) {
+            row.setVisibility(View.GONE);
+            return;
         }
-        // Référent sécurité : les alertes en cours, les plus graves d'abord (jamais le texte du message)
-        for (final StaffHome.Alert a : h.latest) {
-            String title = getString(R.string.bo_home_alert_fmt,
-                    LabelUtils.label(this, R.array.severities, AppConstants.SEVERITIES, a.severity),
-                    LabelUtils.label(this, R.array.trigger_types, AppConstants.TRIGGER_TYPES, a.triggerType));
-            String status = LabelUtils.label(this, R.array.event_statuses, AppConstants.EVENT_STATUSES, a.status);
-            String meta = LabelUtils.mediumDateTimeUtc(a.flaggedAt) + " · " + status
-                    + (a.reviewerId == null ? "" : " · " + a.reviewerId);
-            ligne(list, R.drawable.ic_warning, "Critical".equals(a.severity) || "High".equals(a.severity) ? "alert" : "warn",
-                    title, meta, false, v -> ouvrir(SafetyEventActivity.class, SafetyEventActivity.EXTRA_ID, a.eventId));
-        }
-        findViewById(R.id.cardTodo).setVisibility(list.getChildCount() > 0 ? View.VISIBLE : View.GONE);
+        boolean urgent = t.kind != null && (t.kind.startsWith("safety") || t.kind.equals("org_outdated")
+                || t.kind.equals("requests_deletion") || t.kind.equals("roles_missing"));
+        int color = ContextCompat.getColor(this, urgent ? R.color.state_error : R.color.state_warning);
+        ImageView icon = findViewById(R.id.todoIcon);
+        icon.setImageTintList(ColorStateList.valueOf(color));
+        findViewById(R.id.todoIconBg).setBackgroundTintList(ColorStateList.valueOf(ColorUtils.setAlphaComponent(color, 30)));
+        ((TextView) findViewById(R.id.tvTodo)).setText(getResources().getQuantityString(texteAFaire(t.kind), t.count, t.count));
+        ((TextView) findViewById(R.id.tvTodoCta)).setText(boutonAFaire(t.kind));
+        row.setVisibility(View.VISIBLE);
+        row.setOnClickListener(v -> ouvrirAction(t));
     }
 
-    static int texteRappel(String kind) {
+    /**
+     * Ouvre directement l'action concernée : l'alerte, la fiche à relire, le service à
+     * revérifier, la demande à traiter, ou le formulaire de nouveau compte. Sans élément
+     * précis, la liste correspondante.
+     */
+    private void ouvrirAction(StaffHome.Todo t) {
+        if (!sessionOk()) return;
+        String k = t.kind == null ? "" : t.kind;
+        Intent i;
+        if (k.startsWith("safety") && t.refId != null) {
+            i = new Intent(this, SafetyEventActivity.class).putExtra(SafetyEventActivity.EXTRA_ID, t.refId);
+        } else if (k.equals("kb_to_review") && t.refId != null) {
+            i = new Intent(this, KbReviewActivity.class).putExtra(KbReviewActivity.EXTRA_ID, t.refId);
+        } else if (k.startsWith("org_") && t.refId != null) {
+            i = new Intent(this, OrgEditActivity.class).putExtra(OrgEditActivity.EXTRA_ID, t.refId);
+        } else if (k.startsWith("requests") && t.refId != null) {
+            i = new Intent(this, RequestDetailActivity.class).putExtra(RequestDetailActivity.EXTRA_ID, t.refId);
+        } else if (k.equals("roles_missing")) {
+            i = new Intent(this, StaffAccountsActivity.class).putExtra(StaffAccountsActivity.EXTRA_NEW, true);
+        } else {
+            Class<?> target = cibleAFaire(k);
+            if (target == null) return;
+            i = new Intent(this, target);
+        }
+        startActivity(i);
+    }
+
+    static int texteAFaire(String kind) {
         switch (kind == null ? "" : kind) {
-            case "safety_critical": return R.string.bo_todo_safety_critical;
-            case "kb_expiring":     return R.string.bo_todo_kb_expiring;
-            case "org_outdated":    return R.string.bo_todo_org_outdated;
-            case "org_due_soon":    return R.string.bo_todo_org_due_soon;
-            case "requests_late":   return R.string.bo_todo_requests_late;
-            case "roles_missing":   return R.string.bo_todo_roles_missing;
-            default:                return R.string.bo_todo_generic;
+            case "safety_critical":   return R.plurals.bo_todo_safety_critical;
+            case "safety_open":       return R.plurals.bo_todo_safety_open;
+            case "kb_to_review":      return R.plurals.bo_todo_kb_to_review;
+            case "answers_to_review": return R.plurals.bo_todo_answers_to_review;
+            case "org_outdated":      return R.plurals.bo_todo_org_outdated_n;
+            case "org_due_soon":      return R.plurals.bo_todo_org_due_soon_n;
+            case "requests_deletion": return R.plurals.bo_todo_requests_deletion;
+            case "requests_open":     return R.plurals.bo_todo_requests_open;
+            default:                  return R.plurals.bo_todo_roles_missing_n;
         }
     }
 
-    private static int iconeRappel(String kind) {
-        if (kind == null) return R.drawable.ic_info;
-        if (kind.startsWith("safety")) return R.drawable.ic_warning;
-        if (kind.startsWith("kb")) return R.drawable.ic_book;
-        if (kind.startsWith("org")) return R.drawable.ic_place;
-        if (kind.startsWith("requests")) return R.drawable.ic_shield;
-        if (kind.startsWith("roles")) return R.drawable.ic_groups;
-        return R.drawable.ic_info;
+    static int boutonAFaire(String kind) {
+        if (kind == null) return R.string.bo_cta_open;
+        if (kind.startsWith("kb_")) return R.string.bo_cta_review;
+        if (kind.startsWith("answers")) return R.string.bo_cta_evaluate;
+        if (kind.startsWith("org_")) return R.string.bo_cta_verify;
+        if (kind.startsWith("requests")) return R.string.bo_cta_handle;
+        if (kind.startsWith("roles")) return R.string.bo_cta_create_account;
+        return R.string.bo_cta_open;
     }
 
-    private static Class<?> cibleRappel(String kind) {
+    private static Class<?> cibleAFaire(String kind) {
         if (kind == null) return null;
         if (kind.startsWith("safety")) return SafetyQueueActivity.class;
-        if (kind.startsWith("kb")) return KbAdminActivity.class;
-        if (kind.startsWith("org")) return DirectoryAdminActivity.class;
+        if (kind.startsWith("kb_")) return KbAdminActivity.class;
+        if (kind.startsWith("answers")) return AnswerReviewActivity.class;
+        if (kind.startsWith("org_")) return DirectoryAdminActivity.class;
         if (kind.startsWith("requests")) return RequestsAdminActivity.class;
         if (kind.startsWith("roles")) return StaffAccountsActivity.class;
         return null;
     }
 
-    // ------------------------------------------------------------ notifications
-
-    private void afficherNotifications(StaffHome h) {
-        LinearLayout list = findViewById(R.id.notifList);
-        list.removeAllViews();
-        for (final StaffHome.Notification n : h.notifications) {
-            if (list.getChildCount() >= 8) break;   // les plus récentes
-            ligne(list, iconeNotif(n.kind), n.read ? "info" : "warn", texteNotif(n), LabelUtils.mediumDateTimeUtc(n.createdAt),
-                    !n.read, v -> ouvrirNotification(n));
-        }
-        TextView empty = findViewById(R.id.tvNotifsEmpty);
-        empty.setText(R.string.bo_notifs_empty);
-        empty.setVisibility(h.notifications.isEmpty() ? View.VISIBLE : View.GONE);
-        findViewById(R.id.btnMarkRead).setVisibility(h.unread > 0 ? View.VISIBLE : View.GONE);
-        ((TextView) findViewById(R.id.tvNotifsTitle)).setText(h.unread > 0
-                ? getString(R.string.bo_notifs_title_fmt, h.unread) : getString(R.string.bo_notifs_title));
-
-        TextView bell = findViewById(R.id.tvBellCount);
-        String text = NewsTracker.badgeText(h.unread);
-        bell.setText(text);
-        bell.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
-        findViewById(R.id.btnBell).setContentDescription(h.unread > 0
-                ? getString(R.string.bo_notifs_title_fmt, h.unread) : getString(R.string.bo_notifs_title));
-    }
-
-    /** Texte d'une notification : aucune donnée personnelle (titre de fiche, gravité, type). */
-    private String texteNotif(StaffHome.Notification n) {
-        String d = n.detail == null ? "" : n.detail;
-        switch (n.kind == null ? "" : n.kind) {
-            case "kb_draft":        return getString(R.string.bo_notif_kb_draft_fmt, d);
-            case "kb_approved":     return getString(R.string.bo_notif_kb_approved_fmt, d);
-            case "kb_retired":      return getString(R.string.bo_notif_kb_retired_fmt, d);
-            case "safety_new":      return getString(R.string.bo_notif_safety_new_fmt,
-                    LabelUtils.label(this, R.array.severities, AppConstants.SEVERITIES, d));
-            case "safety_assigned": return getString(R.string.bo_notif_safety_assigned_fmt,
-                    LabelUtils.label(this, R.array.severities, AppConstants.SEVERITIES, d));
-            case "request_new":     return getString(R.string.bo_notif_request_new_fmt,
-                    LabelUtils.label(this, R.array.record_types, AppConstants.RECORD_TYPES, d));
-            default:                return d;
-        }
-    }
-
-    private static int iconeNotif(String kind) {
-        if (kind == null) return R.drawable.ic_bell;
-        if (kind.startsWith("kb_approved")) return R.drawable.ic_check_circle;
-        if (kind.startsWith("kb_retired")) return R.drawable.ic_block;
-        if (kind.startsWith("kb")) return R.drawable.ic_book;
-        if (kind.startsWith("safety")) return R.drawable.ic_warning;
-        if (kind.startsWith("request")) return R.drawable.ic_shield;
-        return R.drawable.ic_bell;
-    }
-
-    private void ouvrirNotification(StaffHome.Notification n) {
-        String k = n.kind == null ? "" : n.kind;
-        if (k.equals("kb_draft") && StaffRoles.canReviewContent(role())) {
-            ouvrir(KbReviewActivity.class, KbReviewActivity.EXTRA_ID, n.refId);
-        } else if (k.startsWith("kb_")) {
-            ouvrir(KbAdminActivity.class, null, null);
-        } else if (k.startsWith("safety_")) {
-            ouvrir(SafetyEventActivity.class, SafetyEventActivity.EXTRA_ID, n.refId);
-        } else if (k.equals("request_new")) {
-            ouvrir(RequestDetailActivity.class, RequestDetailActivity.EXTRA_ID, n.refId);
-        }
-    }
-
-    /** android:onClick de la cloche : descend jusqu'aux notifications. */
-    public void voirNotifications(View v) {
-        final NestedScrollView scroll = findViewById(R.id.scroll);
-        final View card = findViewById(R.id.cardNotifs);
-        scroll.post(() -> scroll.smoothScrollTo(0, card.getTop()));
-    }
-
-    /** android:onClick de « Tout marquer comme lu ». */
-    public void toutMarquerLu(View v) {
-        if (!sessionOk()) return;
-        Async.exec(this, () -> new StaffDao(this).markNotificationsRead(), this::charger);
-    }
-
-    // --------------------------------------------------------------------- lignes
-
-    private void ligne(LinearLayout parent, int icon, String tone, String title, String meta, boolean unread,
-                       View.OnClickListener click) {
-        View row = getLayoutInflater().inflate(R.layout.item_home_row, parent, false);
-        int color = ContextCompat.getColor(this, toneColor(tone));
-        ImageView iv = row.findViewById(R.id.rowIcon);
-        iv.setImageResource(icon);
-        iv.setImageTintList(ColorStateList.valueOf(color));
-        row.findViewById(R.id.rowIconBg).setBackgroundTintList(
-                ColorStateList.valueOf(ColorUtils.setAlphaComponent(color, 30)));
-        ((TextView) row.findViewById(R.id.rowTitle)).setText(title);
-        TextView tvMeta = row.findViewById(R.id.rowMeta);
-        tvMeta.setText(meta);
-        tvMeta.setVisibility(meta == null ? View.GONE : View.VISIBLE);
-        row.findViewById(R.id.rowDot).setVisibility(unread ? View.VISIBLE : View.GONE);
-        if (click != null) row.setOnClickListener(click);
-        parent.addView(row);
-    }
-
     // --------------------------------------------------------------------- tuiles
 
     private void afficherTuiles(String role, StaffHome h) {
-        List<DashboardTile> tiles = new ArrayList<>();
+        final List<DashboardTile> tiles = new ArrayList<>();
         if (StaffRoles.canSeeContent(role)) {
             tiles.add(new DashboardTile(T_CONTENT, R.drawable.ic_book, StaffRoles.contentTitle(role),
                     StaffRoles.contentSubtitle(role), R.color.brand_raspberry, true).setBadge(badge(h, "content")));
@@ -392,7 +338,7 @@ public class BackofficeHomeActivity extends StaffBaseActivity implements Dashboa
                     R.string.bo_tile_review_sub, R.color.brand_teal, true).setBadge(badge(h, "review")));
         }
         if (StaffRoles.canHandleSafety(role)) {
-            tiles.add(new DashboardTile(T_SAFETY, R.drawable.ic_warning, R.string.bo_tile_safety,
+            tiles.add(new DashboardTile(T_SAFETY, R.drawable.ic_shield, R.string.bo_tile_safety,
                     R.string.bo_tile_safety_sub, R.color.state_error, true).setBadge(badge(h, "safety")));
         }
         if (StaffRoles.canManageDirectory(role)) {
@@ -419,7 +365,7 @@ public class BackofficeHomeActivity extends StaffBaseActivity implements Dashboa
             tiles.add(new DashboardTile(T_LOG, R.drawable.ic_history, R.string.bo_tile_log,
                     R.string.bo_tile_log_sub, R.color.brand_raspberry, true));
         }
-        // Administrateur : comptes de l'équipe et jeu de données fictif (la supervision est en haut)
+        // Administrateur : comptes de l'équipe et jeu de données fictif
         if (StaffRoles.canManageAccounts(role)) {
             tiles.add(new DashboardTile(T_ACCOUNTS, R.drawable.ic_groups, R.string.bo_tile_accounts,
                     R.string.bo_tile_accounts_sub, R.color.brand_plum, true).setBadge(badge(h, "accounts")));
@@ -427,8 +373,24 @@ public class BackofficeHomeActivity extends StaffBaseActivity implements Dashboa
                     R.string.bo_tile_dataset_sub, R.color.brand_raspberry, true));
         }
         RecyclerView rv = findViewById(R.id.rvTiles);
-        rv.setLayoutManager(new GridLayoutManager(this, 2));
+        GridLayoutManager grid = new GridLayoutManager(this, 2);
+        // Nombre impair de tuiles : la dernière prend toute la largeur
+        grid.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
+            @Override
+            public int getSpanSize(int position) {
+                return tiles.size() % 2 == 1 && position == tiles.size() - 1 ? 2 : 1;
+            }
+        });
+        rv.setLayoutManager(grid);
         rv.setAdapter(new DashboardAdapter(tiles, this));
+    }
+
+    /** Couleur d'un ton (alert | warn | ok | info), aussi utilisée par le registre des consentements. */
+    static int toneColor(String tone) {
+        if ("alert".equals(tone)) return R.color.state_error;
+        if ("warn".equals(tone)) return R.color.state_warning;
+        if ("ok".equals(tone)) return R.color.state_success;
+        return R.color.brand_plum;
     }
 
     private static int badge(StaffHome h, String tile) {
@@ -443,43 +405,46 @@ public class BackofficeHomeActivity extends StaffBaseActivity implements Dashboa
             return;
         }
         switch (tile.getId()) {
-            case T_CONTENT:   ouvrir(KbAdminActivity.class, null, null); break;
-            case T_ACCOUNTS:  ouvrir(StaffAccountsActivity.class, null, null); break;
-            case T_SAFETY:    ouvrir(SafetyQueueActivity.class, null, null); break;
-            case T_DIRECTORY: ouvrir(DirectoryAdminActivity.class, null, null); break;
-            case T_REQUESTS:  ouvrir(RequestsAdminActivity.class, null, null); break;
-            case T_LOG:       ouvrir(AccessLogActivity.class, null, null); break;
-            case T_DATASET:   ouvrir(DemoDataActivity.class, null, null); break;
-            case T_REVIEW:    ouvrir(AnswerReviewActivity.class, null, null); break;
-            case T_GAME:      ouvrir(GameAdminActivity.class, null, null); break;
-            case T_CONSENTS:  ouvrir(ConsentRegisterActivity.class, null, null); break;
-            case T_IDENTITY:  ouvrir(IdentityLookupActivity.class, null, null); break;
+            case T_CONTENT:   ouvrir(KbAdminActivity.class); break;
+            case T_ACCOUNTS:  ouvrir(StaffAccountsActivity.class); break;
+            case T_SAFETY:    ouvrir(SafetyQueueActivity.class); break;
+            case T_DIRECTORY: ouvrir(DirectoryAdminActivity.class); break;
+            case T_REQUESTS:  ouvrir(RequestsAdminActivity.class); break;
+            case T_LOG:       ouvrir(AccessLogActivity.class); break;
+            case T_DATASET:   ouvrir(DemoDataActivity.class); break;
+            case T_REVIEW:    ouvrir(AnswerReviewActivity.class); break;
+            case T_GAME:      ouvrir(GameAdminActivity.class); break;
+            case T_CONSENTS:  ouvrir(ConsentRegisterActivity.class); break;
+            case T_IDENTITY:  ouvrir(IdentityLookupActivity.class); break;
             default: break;
         }
     }
 
-    private void ouvrir(Class<?> target, String extra, String value) {
+    private void ouvrir(Class<?> target) {
         if (!sessionOk()) return;
-        Intent i = new Intent(this, target);
-        if (extra != null && value != null) i.putExtra(extra, value);
-        startActivity(i);
+        startActivity(new Intent(this, target));
     }
 
-    /** android:onClick de « Voir le détail » (B7) et des indicateurs. */
+    /** android:onClick de la cloche : liste des notifications. */
+    public void voirNotifications(View v) {
+        ouvrir(StaffNotificationsActivity.class);
+    }
+
+    /** android:onClick de « Voir le détail » (tableau de bord). */
     public void ouvrirTableauDeBord(View v) {
-        ouvrir(StatsActivity.class, null, null);
+        ouvrir(StatsActivity.class);
     }
 
-    /** android:onClick de l'icône « Mon profil ». */
+    /** android:onClick de l'avatar : Mon profil. */
     public void ouvrirProfil(View v) {
-        ouvrir(StaffProfileActivity.class, null, null);
+        ouvrir(StaffProfileActivity.class);
     }
 
-    /** android:onClick de l'icône de déconnexion. */
+    /** android:onClick de l'icône de déconnexion du bandeau. */
     public void seDeconnecter(View v) {
         final Runnable quitter = () -> {
             staffSession.logout();
-            Intent i = new Intent(this, WelcomeActivity.class);
+            Intent i = new Intent(this, com.example.chifaa.activities.WelcomeActivity.class);
             i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(i);
             finish();

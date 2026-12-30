@@ -121,3 +121,21 @@ test('profil en libre-service : chacun change son mot de passe, l\'administrateu
   assert.ok([201, 429].includes(fresh.status), String(fresh.status));
   assert.notEqual(fresh.body.error, 'bad_credentials');
 });
+
+test('accueil : une statistique propre à chaque rôle, sur les 7 derniers jours', async () => {
+  const expected = { 'Safety reviewer': 'safety_week', 'Clinical reviewer': 'kb_validated_week',
+    'Content team': 'kb_published', 'Data steward': 'requests_closed_week', Admin: 'staff_logins' };
+  for (const [role, key] of Object.entries(expected)) {
+    const s = await staffLogin(api.base, role);
+    const h = await home(s);
+    assert.equal(h.chart.key, key, role);
+    assert.equal(h.chart.series.length, 7, `${role} : 7 jours`);
+    assert.ok(h.chart.series.every((n) => Number.isInteger(n) && n >= 0));
+    assert.ok(Array.isArray(h.chart.chips) && h.chart.chips.length >= 2);
+    assert.ok(h.todo === null || (typeof h.todo.kind === 'string' && h.todo.count > 0));
+    if (h.todo && /^(safety|kb_|org_|requests)/.test(h.todo.kind)) assert.ok(h.todo.ref_id, `${role} : l'élément à ouvrir`);
+  }
+  // L'administrateur vient de se connecter : au moins 1 membre connecté aujourd'hui
+  const ad = await staffLogin(api.base, 'Admin');
+  assert.ok((await home(ad)).chart.value >= 1);
+});

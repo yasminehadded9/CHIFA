@@ -160,7 +160,8 @@ public class BackofficeDataDao {
     public Map<String, Integer> datasetCounts() {
         JSONObject r = api.getObject("/admin/dataset", ApiClient.Auth.STAFF);
         Map<String, Integer> m = new LinkedHashMap<>();
-        for (String k : new String[]{"users", "kb_items", "organisations", "messages"}) m.put(k, Json.integer(r, k, 0));
+        for (String k : new String[]{"users", "kb_items", "organisations", "messages",
+                "consents", "health_checkins", "safety_events", "survey_responses"}) m.put(k, Json.integer(r, k, 0));
         return m;
     }
 }

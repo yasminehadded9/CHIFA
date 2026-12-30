@@ -202,6 +202,10 @@ op('post', '/admin/me/password', B, 'Changer SON mot de passe (libre-service)', 
   description: 'Chaque membre change lui-même son mot de passe ; l\'administrateur ne peut pas le faire à sa place. Erreurs : wrong_current_password, weak_password, same_password. Les autres sessions du membre sont fermées.' });
 op('get', '/admin/home', B, 'Accueil adapté au rôle (chiffres, badges, rappels, notifications)', 'staff', { ok: [200, obj({
   role: en(C.STAFF_ROLES),
+  chart: obj({ key: en(['safety_week', 'kb_validated_week', 'kb_published', 'requests_closed_week', 'staff_logins']),
+    value: { type: 'integer' }, series: arr({ type: 'integer' }), delta: { type: 'integer', nullable: true },
+    chips: arr(obj({ key: str(), value: { type: 'number', nullable: true } })) }),
+  todo: { type: 'object', nullable: true, properties: { kind: str(), count: { type: 'integer' }, ref_id: { type: 'string', nullable: true } } },
   stats: arr(obj({ key: str(), value: { type: 'number', nullable: true }, tone: en(['alert', 'warn', 'ok', 'info']) })),
   badges: { type: 'object', additionalProperties: { type: 'integer' } },
   reminders: arr(obj({ kind: str(), count: { type: 'integer' } })),

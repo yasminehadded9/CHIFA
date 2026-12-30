@@ -1,354 +1,334 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Accueil du back-office, adapté au rôle connecté :
-  bandeau (cloche des notifications, mon profil, déconnexion), indicateurs de supervision
-  (B7, en haut pour le responsable des données et l'administrateur), chiffres clés du rôle,
-  carte « À traiter », carte des notifications, puis les modules avec leurs pastilles.
+  Accueil du back-office, adapté au rôle connecté (même composition pour tous) :
+  bandeau (cloche, avatar = Mon profil), carte statistique propre au rôle (chiffre, courbe
+  des 7 derniers jours, étiquettes), une seule chose « à faire », puis les espaces du rôle.
 -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg_app"
-    android:orientation="vertical"
+    android:fillViewport="true"
     tools:context=".backoffice.BackofficeHomeActivity">
 
-    <!-- Bandeau prune : on voit tout de suite qu'on est côté équipe -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_gradient_brand"
         android:orientation="vertical"
-        android:paddingStart="@dimen/space_l"
-        android:paddingTop="@dimen/space_m"
-        android:paddingEnd="@dimen/space_s"
         android:paddingBottom="@dimen/space_l">
 
+        <!-- Bandeau -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:background="@drawable/bg_header_rounded"
+            android:orientation="vertical"
+            android:paddingStart="20dp"
+            android:paddingTop="@dimen/space_m"
+            android:paddingEnd="@dimen/space_m"
+            android:paddingBottom="68dp">
 
-            <ImageView
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:importantForAccessibility="no"
-                android:src="@drawable/ic_shield"
-                app:tint="@color/white" />
-
-            <TextView
-                android:layout_width="0dp"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:layout_weight="1"
-                android:text="@string/bo_home_title"
-                android:textAppearance="@style/TextAppearance.Chifaa.Headline"
-                android:textColor="@color/white" />
-
-            <!-- Cloche : nombre de notifications non lues -->
-            <FrameLayout
-                android:layout_width="@dimen/touch_min"
-                android:layout_height="@dimen/touch_min">
-
-                <ImageButton
-                    android:id="@+id/btnBell"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:contentDescription="@string/bo_notifs_title"
-                    android:onClick="voirNotifications"
-                    android:src="@drawable/ic_bell"
-                    app:tint="@color/white" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
                 <TextView
-                    android:id="@+id/tvBellCount"
-                    android:layout_width="wrap_content"
-                    android:layout_height="20dp"
-                    android:layout_gravity="top|end"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginEnd="2dp"
-                    android:background="@drawable/bg_badge_count"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/bo_home_brand"
+                    android:textColor="@color/white_70"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <!-- Cloche : notifications non lues -->
+                <FrameLayout
+                    android:layout_width="@dimen/touch_min"
+                    android:layout_height="@dimen/touch_min">
+
+                    <ImageButton
+                        android:id="@+id/btnBell"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/bo_notifs_title"
+                        android:onClick="voirNotifications"
+                        android:src="@drawable/ic_bell"
+                        app:tint="@color/white" />
+
+                    <TextView
+                        android:id="@+id/tvBellCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="18dp"
+                        android:layout_gravity="top|end"
+                        android:layout_marginTop="5dp"
+                        android:layout_marginEnd="4dp"
+                        android:background="@drawable/bg_chip_white"
+                        android:gravity="center"
+                        android:importantForAccessibility="no"
+                        android:minWidth="18dp"
+                        android:paddingStart="5dp"
+                        android:paddingEnd="5dp"
+                        android:textColor="@color/brand_raspberry"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        tools:text="2"
+                        tools:visibility="visible" />
+                </FrameLayout>
+
+                <!-- Avatar : initiales du rôle, ouvre Mon profil -->
+                <TextView
+                    android:id="@+id/tvAvatar"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="4dp"
+                    android:background="@drawable/bg_avatar_header"
+                    android:clickable="true"
+                    android:contentDescription="@string/bo_profile_title"
+                    android:focusable="true"
                     android:gravity="center"
-                    android:importantForAccessibility="no"
-                    android:minWidth="20dp"
-                    android:paddingStart="5dp"
-                    android:paddingEnd="5dp"
+                    android:onClick="ouvrirProfil"
                     android:textColor="@color/white"
-                    android:textSize="10sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
-                    android:visibility="gone"
-                    tools:text="3"
-                    tools:visibility="visible" />
-            </FrameLayout>
+                    tools:text="SR" />
 
-            <ImageButton
-                android:id="@+id/btnProfile"
-                android:layout_width="@dimen/touch_min"
-                android:layout_height="@dimen/touch_min"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/bo_profile_title"
-                android:onClick="ouvrirProfil"
-                android:src="@drawable/ic_person"
-                app:tint="@color/white" />
+                <ImageButton
+                    android:layout_width="@dimen/touch_min"
+                    android:layout_height="@dimen/touch_min"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/bo_logout"
+                    android:onClick="seDeconnecter"
+                    android:src="@drawable/ic_logout"
+                    app:tint="@color/white" />
+            </LinearLayout>
 
-            <ImageButton
-                android:layout_width="@dimen/touch_min"
-                android:layout_height="@dimen/touch_min"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:contentDescription="@string/bo_logout"
-                android:onClick="seDeconnecter"
-                android:src="@drawable/ic_logout"
-                app:tint="@color/white" />
+            <TextView
+                android:id="@+id/tvHello"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/space_m"
+                android:textColor="@color/white"
+                android:textSize="26sp"
+                android:textStyle="bold"
+                tools:text="Bonjour, SR-02" />
+
+            <TextView
+                android:id="@+id/tvRoleLine"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="@color/text_on_brand_soft"
+                android:textSize="14sp"
+                tools:text="Référent sécurité · les plus graves d'abord" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvStaff"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/space_s"
-            android:textColor="@color/text_on_brand_soft"
-            android:textSize="14sp"
-            tools:text="Connecté : CR-01 · Relecteur clinique" />
-
-        <TextView
-            android:id="@+id/tvMission"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:layout_marginEnd="@dimen/space_m"
-            android:textColor="@color/white_70"
-            android:textSize="12sp"
-            tools:text="Vous validez les fiches rédigées par l'équipe contenu." />
-    </LinearLayout>
-
-    <androidx.core.widget.NestedScrollView
-        android:id="@+id/scroll"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent">
-
-        <LinearLayout
+        <!-- Carte statistique (chevauche le bandeau) -->
+        <FrameLayout
+            android:id="@+id/cardStat"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingTop="@dimen/space_m"
-            android:paddingBottom="@dimen/space_l">
+            android:layout_marginStart="@dimen/space_m"
+            android:layout_marginTop="-50dp"
+            android:layout_marginEnd="@dimen/space_m"
+            android:background="@drawable/bg_stat_card"
+            android:elevation="6dp">
 
-            <!-- B7 : supervision par indicateurs agrégés (responsable des données, administrateur) -->
+            <!-- Décor (ne gêne pas le texte) -->
+            <View
+                android:layout_width="124dp"
+                android:layout_height="124dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="-56dp"
+                android:layout_marginEnd="-48dp"
+                android:background="@drawable/bg_circle_deco"
+                android:importantForAccessibility="no" />
+
+            <View
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="top|end"
+                android:layout_marginTop="14dp"
+                android:layout_marginEnd="16dp"
+                android:background="@drawable/bg_circle_white_soft"
+                android:importantForAccessibility="no" />
+
             <LinearLayout
-                android:id="@+id/sectionKpis"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:visibility="gone"
-                tools:visibility="visible">
+                android:paddingStart="18dp"
+                android:paddingTop="20dp"
+                android:paddingEnd="18dp"
+                android:paddingBottom="16dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingStart="@dimen/space_m"
-                    android:paddingEnd="@dimen/space_s">
+                    android:orientation="horizontal">
 
                     <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/bo_home_kpis"
-                        android:textAppearance="@style/TextAppearance.Chifaa.Title" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnStats"
-                        style="@style/Widget.Chifaa.Button.Text"
+                        android:id="@+id/tvStatValue"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:onClick="ouvrirTableauDeBord"
-                        android:text="@string/bo_home_kpis_more" />
+                        android:includeFontPadding="false"
+                        android:textColor="@color/brand_raspberry"
+                        android:textSize="52sp"
+                        android:textStyle="bold"
+                        tools:text="12" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:paddingEnd="28dp">
+
+                        <TextView
+                            android:id="@+id/tvStatTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/brand_raspberry"
+                            android:textSize="16sp"
+                            android:textStyle="bold"
+                            tools:text="Alertes reçues" />
+
+                        <TextView
+                            android:id="@+id/tvStatSub"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:textColor="@color/brand_plum_light"
+                            android:textSize="13sp"
+                            tools:text="cette semaine · 3 de moins que la précédente" />
+                    </LinearLayout>
                 </LinearLayout>
+
+                <com.example.chifaa.views.SparklineView
+                    android:id="@+id/sparkline"
+                    android:layout_width="match_parent"
+                    android:layout_height="96dp"
+                    android:layout_marginTop="12dp" />
+
+                <!-- 7 derniers jours, aujourd'hui surligné -->
+                <LinearLayout
+                    android:id="@+id/dayRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="26dp"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal" />
 
                 <HorizontalScrollView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:clipToPadding="false"
-                    android:paddingStart="@dimen/space_m"
-                    android:paddingEnd="@dimen/space_m"
+                    android:layout_marginTop="12dp"
                     android:scrollbars="none">
 
                     <LinearLayout
-                        android:id="@+id/kpiStrip"
+                        android:id="@+id/chipRow"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal" />
                 </HorizontalScrollView>
 
                 <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:paddingStart="@dimen/space_m"
-                    android:paddingEnd="@dimen/space_m"
-                    android:text="@string/bo_stats_masked_note"
-                    android:textAppearance="@style/TextAppearance.Chifaa.Caption"
-                    android:textSize="11sp" />
-            </LinearLayout>
-
-            <!-- Chiffres clés du rôle -->
-            <TextView
-                android:id="@+id/tvStatsTitle"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_m"
-                android:paddingStart="@dimen/space_m"
-                android:paddingEnd="@dimen/space_m"
-                android:paddingBottom="@dimen/space_s"
-                android:text="@string/bo_home_today"
-                android:textAppearance="@style/TextAppearance.Chifaa.Title" />
-
-            <HorizontalScrollView
-                android:id="@+id/statScroll"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clipToPadding="false"
-                android:paddingStart="@dimen/space_m"
-                android:paddingEnd="@dimen/space_m"
-                android:scrollbars="none">
-
-                <LinearLayout
-                    android:id="@+id/statStrip"
+                    android:id="@+id/tvStatMore"
                     android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal" />
-            </HorizontalScrollView>
+                    android:layout_height="@dimen/touch_min"
+                    android:gravity="center_vertical"
+                    android:onClick="ouvrirTableauDeBord"
+                    android:text="@string/bo_home_kpis_more"
+                    android:textColor="@color/brand_raspberry"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    tools:visibility="visible" />
+            </LinearLayout>
+        </FrameLayout>
 
-            <!-- À traiter : rappels calculés et dernières alertes -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardTodo"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/space_m"
-                android:layout_marginTop="@dimen/space_m"
-                android:layout_marginEnd="@dimen/space_m"
-                android:visibility="gone"
-                app:cardBackgroundColor="@color/surface"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/outline"
-                app:strokeWidth="1dp"
-                tools:visibility="visible">
+        <!-- Une seule chose à faire -->
+        <LinearLayout
+            android:id="@+id/todoRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="@dimen/space_m"
+            android:layout_marginTop="14dp"
+            android:layout_marginEnd="@dimen/space_m"
+            android:background="@drawable/bg_kpi_card"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:gravity="center_vertical"
+            android:minHeight="60dp"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingTop="10dp"
+            android:paddingEnd="14dp"
+            android:paddingBottom="10dp"
+            android:visibility="gone"
+            tools:visibility="visible">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="@dimen/space_m">
+            <FrameLayout
+                android:id="@+id/todoIconBg"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_icon_tile">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:drawablePadding="8dp"
-                        android:gravity="center_vertical"
-                        android:text="@string/bo_home_todo"
-                        android:textAppearance="@style/TextAppearance.Chifaa.Title"
-                        app:drawableStartCompat="@drawable/ic_warning"
-                        app:drawableTint="@color/brand_raspberry" />
-
-                    <LinearLayout
-                        android:id="@+id/todoList"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_s"
-                        android:orientation="vertical" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- Notifications : nouvelle fiche à relire, fiche validée, alerte, demande… -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardNotifs"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="@dimen/space_m"
-                android:layout_marginTop="@dimen/space_m"
-                android:layout_marginEnd="@dimen/space_m"
-                app:cardBackgroundColor="@color/surface"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/outline"
-                app:strokeWidth="1dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:paddingStart="@dimen/space_m"
-                    android:paddingTop="@dimen/space_s"
-                    android:paddingEnd="@dimen/space_s"
-                    android:paddingBottom="@dimen/space_m">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/tvNotifsTitle"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:drawablePadding="8dp"
-                            android:gravity="center_vertical"
-                            android:text="@string/bo_notifs_title"
-                            android:textAppearance="@style/TextAppearance.Chifaa.Title"
-                            app:drawableStartCompat="@drawable/ic_bell"
-                            app:drawableTint="@color/brand_plum" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnMarkRead"
-                            style="@style/Widget.Chifaa.Button.Text"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:onClick="toutMarquerLu"
-                            android:text="@string/bo_notifs_mark_read"
-                            android:visibility="gone"
-                            tools:visibility="visible" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/notifList"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical" />
-
-                    <TextView
-                        android:id="@+id/tvNotifsEmpty"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/space_s"
-                        android:layout_marginEnd="@dimen/space_s"
-                        android:text="@string/bo_notifs_empty"
-                        android:textAppearance="@style/TextAppearance.Chifaa.Caption" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+                <ImageView
+                    android:id="@+id/todoIcon"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_warning" />
+            </FrameLayout>
 
             <TextView
-                android:layout_width="match_parent"
+                android:id="@+id/tvTodo"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_l"
-                android:paddingStart="@dimen/space_m"
-                android:paddingEnd="@dimen/space_m"
-                android:text="@string/bo_home_modules"
-                android:textAppearance="@style/TextAppearance.Chifaa.Title" />
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:textColor="@color/text_primary"
+                android:textSize="14sp"
+                tools:text="2 alertes critiques attendent une prise en charge" />
 
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rvTiles"
-                android:layout_width="match_parent"
+            <TextView
+                android:id="@+id/tvTodoCta"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:nestedScrollingEnabled="false"
-                android:paddingStart="10dp"
-                android:paddingTop="4dp"
-                android:paddingEnd="10dp" />
+                android:layout_marginStart="8dp"
+                android:textColor="@color/brand_raspberry"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                tools:text="Ouvrir" />
         </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
-</LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="22dp"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:text="@string/bo_home_spaces"
+            android:textColor="@color/brand_plum"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvTiles"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:nestedScrollingEnabled="false"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

@@ -22,30 +22,33 @@
             android:orientation="vertical"
             android:padding="@dimen/space_l">
 
-            <!-- Bandeau éthique : contenu fictif -->
+            <!-- Mention éthique discrète : contenu fictif -->
             <LinearLayout
                 android:id="@+id/bannerFictional"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_warning_box"
+                android:background="@drawable/bg_tag_soft"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="12dp">
+                android:paddingStart="8dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="10dp"
+                android:paddingBottom="4dp">
 
                 <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
                     android:importantForAccessibility="no"
-                    android:src="@drawable/ic_warning"
-                    app:tint="@color/state_warning" />
+                    android:src="@drawable/ic_info"
+                    app:tint="@color/text_secondary" />
 
                 <TextView
-                    android:layout_width="0dp"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:layout_weight="1"
+                    android:layout_marginStart="6dp"
                     android:text="@string/article_fictional"
-                    android:textColor="@color/state_warning"
-                    android:textSize="13sp" />
+                    android:textColor="@color/text_secondary"
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <LinearLayout

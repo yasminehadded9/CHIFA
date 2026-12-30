@@ -275,7 +275,7 @@
     <string name="library_evidence_fmt">Preuve : %1$s</string>
     <string name="library_viewed">Consultée · disponible hors ligne</string>
     <string name="article_title">Fiche</string>
-    <string name="article_fictional">Contenu fictif – non validé. Cette fiche sert à la démonstration du projet et ne constitue pas une information médicale.</string>
+    <string name="article_fictional">Contenu fictif – non validé</string>
     <string name="article_source">Source</string>
     <string name="article_review_fmt">Relue le %1$s · prochaine revue le %2$s</string>
     <string name="article_version_fmt">Version %1$s · %2$s</string>
@@ -284,7 +284,7 @@
     <!-- ===== Annuaire (M6) ===== -->
     <string name="directory_title">Annuaire des services</string>
     <string name="directory_subtitle">Trouvez de l\'aide près de chez vous.</string>
-    <string name="directory_demo">Annuaire de démonstration : services et numéros fictifs.</string>
+    <string name="directory_demo">Services et numéros fictifs</string>
     <string name="directory_governorate">Gouvernorat</string>
     <string name="directory_all_governorates">Tous les gouvernorats</string>
     <string name="directory_all_types">Tous les services</string>
@@ -737,7 +737,7 @@
     <string name="bo_log_line_fmt">%1$s · %2$s</string>
     <string name="bo_log_why_fmt">Motif : %1$s</string>
     <string name="bo_stats_title">Tableau de bord</string>
-    <string name="bo_stats_subtitle">Chiffres agrégés uniquement. Aucun chiffre n\'est affiché pour un groupe de moins de 5 personnes.</string>
+    <string name="bo_stats_subtitle">Chiffres globaux. Ils sont masqués quand un groupe compte moins de 5 personnes.</string>
     <string name="bo_stats_masked">&lt; 5</string>
     <string name="bo_stats_masked_note">« &lt; 5 » : groupe trop petit, chiffre masqué pour protéger les personnes.</string>
     <string name="bo_stats_users">Utilisatrices</string>
@@ -756,8 +756,8 @@
     <string name="bo_tile_dataset">Jeu de données fictif</string>
     <string name="bo_tile_dataset_sub">Volumes chargés automatiquement</string>
     <string name="bo_ds_title">Jeu de données fictif</string>
-    <string name="bo_ds_subtitle">Étape 10 : au moins 200 utilisatrices, 50 fiches, 30 services et 500 messages, générés par un script reproductible.</string>
-    <string name="bo_ds_targets">Volumes actuels / objectifs</string>
+    <string name="bo_ds_subtitle">Les données de test de l\'application : toutes fictives, aucune personne réelle.</string>
+    <string name="bo_ds_targets">Volumes demandés</string>
     <string name="bo_ds_users">Utilisatrices</string>
     <string name="bo_ds_kb">Fiches</string>
     <string name="bo_ds_orgs">Services de l\'annuaire</string>
@@ -768,8 +768,8 @@
     <string name="bo_ds_confirm_title">Charger le jeu de données fictif ?</string>
     <string name="bo_ds_confirm_message">200 utilisatrices fictives, leurs consentements, leurs bilans, plus de 500 messages, des alertes, des réponses à l\'enquête et 26 fiches seront ajoutés. Le chargement ne se fait qu\'une fois.</string>
     <string name="bo_ds_loading">Chargement en cours…</string>
-    <string name="bo_ds_loaded">Le jeu de données fictif est chargé.</string>
-    <string name="bo_ds_not_loaded">Volumes incomplets : relancez le serveur avec SEED_DEMO_DATA=true (voir README).</string>
+    <string name="bo_ds_loaded">Jeu de données complet</string>
+    <string name="bo_ds_not_loaded">Relancez le serveur avec SEED_DEMO_DATA=true (voir README).</string>
     <string name="bo_ds_done_fmt">Chargé : %1$d utilisatrices, %2$d messages, %3$d fiches ajoutées.</string>
     <string name="bo_ds_error">Le chargement a échoué : la base n\'a pas été modifiée.</string>
     <string name="bo_tile_content_write">Rédaction des fiches</string>
@@ -899,7 +899,7 @@
     <string name="bo_tile_consents">Consentements</string>
     <string name="bo_tile_consents_sub">Registre par finalité</string>
     <string name="bo_tile_identity">Identités</string>
-    <string name="bo_tile_identity_sub">Accès motivé et journalisé</string>
+    <string name="bo_tile_identity_sub">Accès journalisé</string>
     <string name="review_title">Évaluation des réponses</string>
     <string name="review_subtitle">Réponses du compagnon, sans l\'identité des utilisatrices. Touchez une carte pour donner votre avis clinique.</string>
     <string name="review_filter_todo">À évaluer</string>
@@ -958,8 +958,8 @@
     <string name="api_health_consent_required">Activez d\'abord le consentement « Données de santé » (Mes données).</string>
     <string name="api_too_many">Trop de demandes : patientez quelques secondes puis réessayez.</string>
     <!-- Accueil du back-office adapté au rôle -->
-    <string name="bo_home_kpis">Supervision · indicateurs agrégés</string>
-    <string name="bo_home_kpis_more">Voir le détail</string>
+    <string name="bo_home_kpis">Vue d\'ensemble</string>
+    <string name="bo_home_kpis_more">Voir le tableau de bord</string>
     <string name="bo_home_today">Aujourd\'hui</string>
     <string name="bo_home_todo">À traiter</string>
     <string name="bo_home_modules">Vos modules</string>
@@ -971,7 +971,7 @@
     <string name="bo_mission_clinical">Vous validez les fiches rédigées par l\'équipe contenu et évaluez les réponses du compagnon.</string>
     <string name="bo_mission_content">Vous rédigez les fiches, tenez l\'annuaire à jour et gérez les modules du jeu.</string>
     <string name="bo_mission_data">Vous traitez les demandes, suivez les consentements et contrôlez les accès.</string>
-    <string name="bo_mission_admin">Vous gérez les comptes de l\'équipe et supervisez par des chiffres agrégés.</string>
+    <string name="bo_mission_admin">Vous gérez les comptes de l\'équipe et suivez l\'activité globale.</string>
     <string name="bo_stat_safety_open">Alertes ouvertes, non attribuées</string>
     <string name="bo_stat_safety_critical">Critiques en cours</string>
     <string name="bo_stat_safety_mine">Mes alertes en cours</string>
@@ -1036,9 +1036,9 @@
     <string name="bo_right_game">Activer ou désactiver les modules du jeu</string>
     <string name="bo_right_requests">Traiter les demandes des utilisatrices</string>
     <string name="bo_right_consents">Consulter le registre des consentements</string>
-    <string name="bo_right_identities">Consulter une identité (motif obligatoire, journalisé)</string>
+    <string name="bo_right_identities">Consulter une identité (accès journalisé)</string>
     <string name="bo_right_log">Contrôler le journal d\'accès</string>
-    <string name="bo_right_stats">Superviser par les indicateurs agrégés (B7)</string>
+    <string name="bo_right_stats">Suivre les chiffres globaux de l\'application</string>
     <string name="bo_right_own_profile">Modifier votre propre profil et votre mot de passe</string>
 
     <!-- Registre des consentements (présentation par finalité) -->
@@ -1053,7 +1053,7 @@
     <string name="consents_none_off_app">Aucun : ce consentement se recueille hors de l\'application (entretien, test…).</string>
 
     <!-- Identités -->
-    <string name="identity_rule_title">Accès motivé et journalisé</string>
+    <string name="identity_rule_title">Accès journalisé</string>
     <string name="identity_steps">1. Saisissez le pseudonyme (au moins 8 caractères).\n2. Choisissez le motif de la consultation.\n3. Le serveur inscrit l\'accès dans le journal, puis affiche l\'identité le temps de la consultation.</string>
 
     <!-- Pastilles « nouveau » côté utilisatrice -->
@@ -1062,4 +1062,107 @@
         <item quantity="other">%d nouveautés</item>
     </plurals>
     <string name="library_new">Nouveau</string>
+    <!-- Accueil du back-office (version simple, statistique par rôle) -->
+    <string name="bo_home_brand">CHIFAA · Espace équipe</string>
+    <string name="bo_home_hello_short_fmt">Bonjour, %s</string>
+    <string name="bo_home_spaces">Vos espaces</string>
+    <string name="bo_mission_short_safety">les plus graves d\'abord</string>
+    <string name="bo_mission_short_clinical">validation</string>
+    <string name="bo_mission_short_content">rédaction et annuaire</string>
+    <string name="bo_mission_short_data">demandes et accès</string>
+    <string name="bo_mission_short_admin">comptes et supervision</string>
+    <string name="bo_chart_safety_week">Alertes reçues</string>
+    <string name="bo_chart_kb_validated_week">Fiches validées</string>
+    <string name="bo_chart_kb_published">Fiches publiées</string>
+    <string name="bo_chart_requests_closed_week">Demandes traitées</string>
+    <string name="bo_chart_staff_logins">Connexions</string>
+    <string name="bo_chart_sub_week">ces 7 derniers jours</string>
+    <string name="bo_chart_sub_week_same">ces 7 derniers jours · autant que les 7 précédents</string>
+    <string name="bo_chart_sub_week_less_fmt">ces 7 derniers jours · %d de moins que les 7 précédents</string>
+    <string name="bo_chart_sub_week_more_fmt">ces 7 derniers jours · %d de plus que les 7 précédents</string>
+    <string name="bo_chart_sub_by_you_week">par vous ces 7 derniers jours</string>
+    <string name="bo_chart_sub_new_week_fmt">dont %d ces 7 derniers jours</string>
+    <string name="bo_chart_sub_avg_days_fmt">ces 7 derniers jours · délai moyen %s jours</string>
+    <string name="bo_chart_sub_team_today_fmt">de l\'équipe aujourd\'hui · %d membres actifs</string>
+    <string name="bo_chip_critical_open_fmt">Critiques en cours : %d</string>
+    <string name="bo_chip_resolved_7d_fmt">Résolues : %d</string>
+    <string name="bo_chip_avg_hours_fmt">Délai moyen : %s h</string>
+    <string name="bo_chip_answers_ok_fmt">Réponses justes : %d %%</string>
+    <string name="bo_chip_kb_to_review_fmt">À relire : %d</string>
+    <string name="bo_chip_directory_fresh_fmt">Annuaire à jour : %d %%</string>
+    <string name="bo_chip_kb_drafts_fmt">Brouillons : %d</string>
+    <string name="bo_chip_requests_open_fmt">En attente : %d</string>
+    <string name="bo_chip_consents_withdrawn_fmt">Consentements retirés : %d</string>
+    <string name="bo_chip_staff_inactive_fmt">Comptes désactivés : %d</string>
+    <string name="bo_chip_users_active_fmt">Utilisatrices actives : %d</string>
+    <string name="bo_chip_users_active_masked">Utilisatrices actives : moins de 5</string>
+    <plurals name="bo_todo_safety_critical">
+        <item quantity="one">%d alerte critique attend une prise en charge</item>
+        <item quantity="other">%d alertes critiques attendent une prise en charge</item>
+    </plurals>
+    <plurals name="bo_todo_safety_open">
+        <item quantity="one">%d alerte ouverte à prendre en charge</item>
+        <item quantity="other">%d alertes ouvertes à prendre en charge</item>
+    </plurals>
+    <plurals name="bo_todo_kb_to_review">
+        <item quantity="one">%d fiche de l\'équipe contenu attend votre relecture</item>
+        <item quantity="other">%d fiches de l\'équipe contenu attendent votre relecture</item>
+    </plurals>
+    <plurals name="bo_todo_answers_to_review">
+        <item quantity="one">%d réponse du compagnon à évaluer</item>
+        <item quantity="other">%d réponses du compagnon à évaluer</item>
+    </plurals>
+    <plurals name="bo_todo_org_outdated_n">
+        <item quantity="one">%d service à revérifier (plus de 12 mois)</item>
+        <item quantity="other">%d services à revérifier (plus de 12 mois)</item>
+    </plurals>
+    <plurals name="bo_todo_org_due_soon_n">
+        <item quantity="one">%d service à revérifier dans le mois</item>
+        <item quantity="other">%d services à revérifier dans le mois</item>
+    </plurals>
+    <plurals name="bo_todo_requests_deletion">
+        <item quantity="one">%d demande de suppression en attente</item>
+        <item quantity="other">%d demandes de suppression en attente</item>
+    </plurals>
+    <plurals name="bo_todo_requests_open">
+        <item quantity="one">%d demande en attente</item>
+        <item quantity="other">%d demandes en attente</item>
+    </plurals>
+    <plurals name="bo_todo_roles_missing_n">
+        <item quantity="one">%d rôle sans aucun membre actif</item>
+        <item quantity="other">%d rôles sans aucun membre actif</item>
+    </plurals>
+    <string name="bo_cta_open">Ouvrir</string>
+    <string name="bo_cta_review">Relire</string>
+    <string name="bo_cta_evaluate">Évaluer</string>
+    <string name="bo_cta_verify">Revérifier</string>
+    <string name="bo_cta_handle">Traiter</string>
+    <string name="bo_cta_create_account">Créer</string>
+    <string name="bo_notifs_subtitle">Ce qui s\'est passé pour votre rôle ces 30 derniers jours.</string>
+    <string name="bo_home_stats_unavailable">Statistiques indisponibles</string>
+    <string name="bo_home_stats_unavailable_sub">Le serveur doit être mis à jour (docker compose up --build).</string>
+    <string name="bo_ds_incomplete">Jeu de données incomplet</string>
+    <string name="bo_ds_loaded_sub">Chargé automatiquement au premier démarrage du serveur.</string>
+    <string name="bo_ds_also">Aussi générés</string>
+    <string name="bo_ds_consents">Consentements</string>
+    <string name="bo_ds_checkins">Bilans quotidiens</string>
+    <string name="bo_ds_alerts">Alertes de détresse</string>
+    <string name="bo_ds_surveys">Réponses à l\'enquête</string>
+    <string name="bo_ds_target_fmt">Objectif : %d</string>
+    <string name="bo_ds_target_ok_fmt">Objectif atteint : %d</string>
+    <string name="bo_ds_fact_fictional">Aucune personne réelle : téléphones de test 39990001 à 39990200.</string>
+    <string name="bo_ds_fact_seed">Reproductible : la même graine donne toujours les mêmes données.</string>
+    <string name="bo_ds_fact_kept">Rien n\'est remplacé : vos comptes, fiches et services sont conservés.</string>
+    <string name="bo_stats_of_registered_fmt">sur %s inscrites</string>
+    <string name="bo_stats_all_time">depuis le lancement</string>
+    <string name="bo_stats_topics_sub">Questions posées au compagnon, par sujet</string>
+    <string name="bo_stats_safety_sub">Toutes les alertes, selon leur avancement</string>
+    <string name="bo_stats_alerts_label">alertes</string>
+    <string name="bo_stats_masked_short">groupe trop petit</string>
+    <string name="bo_notifs_empty_title">Tout est à jour</string>
+    <string name="bo_notifs_empty_text">Vous serez prévenu(e) ici dès qu\'il y a du nouveau pour votre rôle.</string>
+    <string name="bo_notifs_empty_safety">Aucune nouvelle alerte. Vous serez prévenu(e) ici dès qu\'une alerte arrive ou qu\'un collègue vous en attribue une.</string>
+    <string name="bo_notifs_empty_clinical">Aucune fiche à relire. Vous serez prévenu(e) ici dès que l\'équipe contenu en dépose une.</string>
+    <string name="bo_notifs_empty_content">Rien de neuf. Vous serez prévenu(e) ici quand une fiche est validée ou retirée.</string>
+    <string name="bo_notifs_empty_data">Aucune nouvelle demande. Vous serez prévenu(e) ici dès qu\'une utilisatrice en envoie une.</string>
 </resources>

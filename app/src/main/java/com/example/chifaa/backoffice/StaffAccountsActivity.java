@@ -47,7 +47,12 @@ public class StaffAccountsActivity extends StaffBaseActivity {
         UiUtils.setupHeader(this, 0, R.string.bo_accounts_title, R.string.bo_accounts_subtitle);
         dao = new StaffDao(this);
         container = findViewById(R.id.accountsContainer);
+        // Depuis l'accueil (« rôle sans membre actif ») : formulaire de création ouvert directement
+        if (savedInstanceState == null && getIntent().getBooleanExtra(EXTRA_NEW, false)) formulaire();
     }
+
+    /** Ouvre directement le formulaire « Nouveau compte ». */
+    public static final String EXTRA_NEW = "open_new_account";
 
     @Override
     protected void onResume() {

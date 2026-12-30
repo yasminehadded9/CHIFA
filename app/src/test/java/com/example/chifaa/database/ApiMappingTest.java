@@ -41,6 +41,7 @@ public class ApiMappingTest {
                 + "\"kpis\":null,\"min_group\":5,\"notifications\":[{\"id\":\"n1\",\"kind\":\"kb_draft\",\"ref_id\":\"KB-0042\","
                 + "\"detail\":\"Fiche fictive\",\"created_at\":\"2026-12-29T10:00:00Z\",\"read\":false}],\"unread\":1}"));
         assertEquals("Clinical reviewer", h.role);
+        assertNull("pas de carte statistique dans cette réponse", h.chart);
         assertEquals(2, h.stats.size());
         assertEquals(2.0, h.stats.get(0).value, 0.001);
         assertNull("valeur absente", h.stats.get(1).value);
@@ -57,6 +58,29 @@ public class ApiMappingTest {
                 + "\"notifications\":[],\"unread\":0}"));
         assertEquals(1, h.kpis.size());
         assertTrue("groupe de moins de 5 : masqué", h.kpis.get(0).masked);
+    }
+
+    @Test
+    public void carteStatistiqueLue() throws Exception {
+        com.example.chifaa.models.StaffHome h = StaffDao.parseHome(new JSONObject("{\"role\":\"Safety reviewer\","
+                + "\"chart\":{\"key\":\"safety_week\",\"value\":12,\"series\":[3,1,2,0,2,3,1],\"delta\":-3,"
+                + "\"chips\":[{\"key\":\"critical_open\",\"value\":2},{\"key\":\"avg_hours\",\"value\":4.2}]},"
+                + "\"todo\":{\"kind\":\"safety_critical\",\"count\":2},\"stats\":[],\"badges\":{},\"reminders\":[],"
+                + "\"latest\":[],\"kpis\":null,\"notifications\":[],\"unread\":0}"));
+        assertEquals("safety_week", h.chart.key);
+        assertEquals(12, h.chart.value);
+        assertEquals(7, h.chart.series.size());
+        assertEquals(Integer.valueOf(-3), h.chart.delta);
+        assertEquals(4.2, h.chart.chips.get(1).value, 0.001);
+        assertEquals("safety_critical", h.todo.kind);
+        assertEquals(2, h.todo.count);
+
+        h = StaffDao.parseHome(new JSONObject("{\"role\":\"Admin\",\"chart\":{\"key\":\"staff_logins\",\"value\":1,"
+                + "\"series\":[0,0,0,0,0,0,1],\"staff_active\":3,\"chips\":[{\"key\":\"users_active_30d\",\"value\":null}]},"
+                + "\"todo\":null,\"stats\":[],\"badges\":{},\"reminders\":[],\"latest\":[],\"kpis\":[],\"notifications\":[],\"unread\":0}"));
+        assertEquals(Integer.valueOf(3), h.chart.staffActive);
+        assertNull("moins de 5 personnes : masqué", h.chart.chips.get(0).value);
+        assertNull(h.todo);
     }
 
     @Test

@@ -240,7 +240,7 @@
     <string name="library_evidence_fmt">الدليل: %1$s</string>
     <string name="library_viewed">تمت قراءتها · متاحة دون اتصال</string>
     <string name="article_title">بطاقة</string>
-    <string name="article_fictional">محتوى وهمي – غير معتمد. تُستعمل هذه البطاقة لعرض المشروع ولا تمثّل معلومة طبية.</string>
+    <string name="article_fictional">محتوى وهمي – غير معتمد</string>
     <string name="article_source">المصدر</string>
     <string name="article_review_fmt">رُوجعت في %1$s · المراجعة القادمة في %2$s</string>
     <string name="article_version_fmt">الإصدار %1$s · %2$s</string>
@@ -249,7 +249,7 @@
     <!-- ===== الدليل ===== -->
     <string name="directory_title">دليل الخدمات</string>
     <string name="directory_subtitle">ابحثي عن المساعدة بالقرب منك.</string>
-    <string name="directory_demo">دليل للعرض: خدمات وأرقام وهمية.</string>
+    <string name="directory_demo">خدمات وأرقام وهمية</string>
     <string name="directory_governorate">الولاية</string>
     <string name="directory_all_governorates">كل الولايات</string>
     <string name="directory_all_types">كل الخدمات</string>
@@ -702,7 +702,7 @@
     <string name="bo_log_line_fmt">%1$s · %2$s</string>
     <string name="bo_log_why_fmt">السبب: %1$s</string>
     <string name="bo_stats_title">لوحة المؤشرات</string>
-    <string name="bo_stats_subtitle">أرقام مجمّعة فقط. لا يُعرض أي رقم لمجموعة تقلّ عن 5 أشخاص.</string>
+    <string name="bo_stats_subtitle">أرقام إجمالية. تُخفى عندما تضم المجموعة أقل من 5 أشخاص.</string>
     <string name="bo_stats_masked">&lt; 5</string>
     <string name="bo_stats_masked_note">« &lt; 5 »: مجموعة صغيرة جدًا، الرقم مخفي لحماية الأشخاص.</string>
     <string name="bo_stats_users">المستخدمات</string>
@@ -721,8 +721,8 @@
     <string name="bo_tile_dataset">مجموعة البيانات الوهمية</string>
     <string name="bo_tile_dataset_sub">أحجام محمَّلة تلقائيًا</string>
     <string name="bo_ds_title">مجموعة البيانات الوهمية</string>
-    <string name="bo_ds_subtitle">المرحلة 10: 200 مستخدمة و50 بطاقة و30 خدمة و500 رسالة على الأقل، يولّدها برنامج قابل لإعادة الإنتاج.</string>
-    <string name="bo_ds_targets">الأحجام الحالية / الأهداف</string>
+    <string name="bo_ds_subtitle">بيانات اختبار التطبيق: كلها وهمية، لا أي شخص حقيقي.</string>
+    <string name="bo_ds_targets">الكميات المطلوبة</string>
     <string name="bo_ds_users">المستخدمات</string>
     <string name="bo_ds_kb">البطاقات</string>
     <string name="bo_ds_orgs">خدمات الدليل</string>
@@ -733,8 +733,8 @@
     <string name="bo_ds_confirm_title">تحميل مجموعة البيانات الوهمية؟</string>
     <string name="bo_ds_confirm_message">ستُضاف 200 مستخدمة وهمية وموافقاتهن وتقييماتهن وأكثر من 500 رسالة وتنبيهات وإجابات على الاستبيان و26 بطاقة. يتم التحميل مرة واحدة فقط.</string>
     <string name="bo_ds_loading">جارٍ التحميل…</string>
-    <string name="bo_ds_loaded">تم تحميل مجموعة البيانات الوهمية.</string>
-    <string name="bo_ds_not_loaded">الكميات غير مكتملة: أعيدي تشغيل الخادم مع SEED_DEMO_DATA=true (انظري README).</string>
+    <string name="bo_ds_loaded">مجموعة البيانات مكتملة</string>
+    <string name="bo_ds_not_loaded">أعد تشغيل الخادم مع SEED_DEMO_DATA=true (انظر README).</string>
     <string name="bo_ds_done_fmt">تم التحميل: %1$d مستخدمة، %2$d رسالة، %3$d بطاقة مضافة.</string>
     <string name="bo_ds_error">فشل التحميل: لم تُعدَّل قاعدة البيانات.</string>
     <string name="bo_tile_content_write">تحرير البطاقات</string>
@@ -868,7 +868,7 @@
     <string name="bo_tile_consents">الموافقات</string>
     <string name="bo_tile_consents_sub">السجل حسب الغرض</string>
     <string name="bo_tile_identity">الهويات</string>
-    <string name="bo_tile_identity_sub">وصول مبرَّر ومسجَّل</string>
+    <string name="bo_tile_identity_sub">وصول مسجَّل</string>
     <string name="review_title">تقييم الإجابات</string>
     <string name="review_subtitle">إجابات المرافق دون هوية المستخدمات. المسي بطاقة لإبداء رأيك السريري.</string>
     <string name="review_filter_todo">للتقييم</string>
@@ -927,8 +927,8 @@
     <string name="api_health_consent_required">فعّلي أولًا الموافقة على « البيانات الصحية » (بياناتي).</string>
     <string name="api_too_many">طلبات كثيرة: انتظري بضع ثوانٍ ثم أعيدي المحاولة.</string>
     <!-- Accueil du back-office adapté au rôle -->
-    <string name="bo_home_kpis">الإشراف · مؤشرات مجمَّعة</string>
-    <string name="bo_home_kpis_more">عرض التفاصيل</string>
+    <string name="bo_home_kpis">نظرة عامة</string>
+    <string name="bo_home_kpis_more">عرض لوحة القيادة</string>
     <string name="bo_home_today">اليوم</string>
     <string name="bo_home_todo">للمعالجة</string>
     <string name="bo_home_modules">وحداتك</string>
@@ -940,7 +940,7 @@
     <string name="bo_mission_clinical">تصادق على البطاقات التي يحرّرها فريق المحتوى وتقيّم إجابات الرفيقة.</string>
     <string name="bo_mission_content">تحرّر البطاقات وتحدّث الدليل وتدير وحدات اللعبة.</string>
     <string name="bo_mission_data">تعالج الطلبات وتتابع الموافقات وتراقب عمليات الوصول.</string>
-    <string name="bo_mission_admin">تدير حسابات الفريق وتشرف عبر أرقام مجمَّعة.</string>
+    <string name="bo_mission_admin">تدير حسابات الفريق وتتابع النشاط العام.</string>
     <string name="bo_stat_safety_open">تنبيهات مفتوحة غير مُسندة</string>
     <string name="bo_stat_safety_critical">حرجة قيد المعالجة</string>
     <string name="bo_stat_safety_mine">تنبيهاتي قيد المعالجة</string>
@@ -1005,9 +1005,9 @@
     <string name="bo_right_game">تفعيل وحدات اللعبة أو تعطيلها</string>
     <string name="bo_right_requests">معالجة طلبات المستخدمات</string>
     <string name="bo_right_consents">الاطلاع على سجل الموافقات</string>
-    <string name="bo_right_identities">الاطلاع على هوية (بسبب إلزامي ومسجَّل)</string>
+    <string name="bo_right_identities">الاطلاع على هوية (وصول مسجَّل)</string>
     <string name="bo_right_log">مراقبة سجل الوصول</string>
-    <string name="bo_right_stats">الإشراف عبر المؤشرات المجمَّعة (B7)</string>
+    <string name="bo_right_stats">متابعة الأرقام الإجمالية للتطبيق</string>
     <string name="bo_right_own_profile">تعديل ملفك الشخصي وكلمة مرورك</string>
 
     <!-- Registre des consentements (présentation par finalité) -->
@@ -1022,7 +1022,7 @@
     <string name="consents_none_off_app">لا شيء: تُجمع هذه الموافقة خارج التطبيق (مقابلة، اختبار…).</string>
 
     <!-- Identités -->
-    <string name="identity_rule_title">وصول مبرَّر ومسجَّل</string>
+    <string name="identity_rule_title">وصول مسجَّل</string>
     <string name="identity_steps">1. أدخل الاسم المستعار (8 أحرف على الأقل).\n2. اختر سبب الاستشارة.\n3. يسجّل الخادم الوصول في السجل، ثم يعرض الهوية طوال مدة الاستشارة.</string>
 
     <!-- Pastilles « nouveau » côté utilisatrice -->
@@ -1035,4 +1035,143 @@
         <item quantity="other">%d جديد</item>
     </plurals>
     <string name="library_new">جديد</string>
+    <!-- Accueil du back-office (version simple, statistique par rôle) -->
+    <string name="bo_home_brand">شفاء · فضاء الفريق</string>
+    <string name="bo_home_hello_short_fmt">مرحبًا، %s</string>
+    <string name="bo_home_spaces">فضاءاتك</string>
+    <string name="bo_mission_short_safety">الأخطر أولًا</string>
+    <string name="bo_mission_short_clinical">المصادقة</string>
+    <string name="bo_mission_short_content">التحرير والدليل</string>
+    <string name="bo_mission_short_data">الطلبات والوصول</string>
+    <string name="bo_mission_short_admin">الحسابات والإشراف</string>
+    <string name="bo_chart_safety_week">التنبيهات الواردة</string>
+    <string name="bo_chart_kb_validated_week">البطاقات المصادق عليها</string>
+    <string name="bo_chart_kb_published">البطاقات المنشورة</string>
+    <string name="bo_chart_requests_closed_week">الطلبات المعالجة</string>
+    <string name="bo_chart_staff_logins">عمليات الدخول</string>
+    <string name="bo_chart_sub_week">آخر 7 أيام</string>
+    <string name="bo_chart_sub_week_same">آخر 7 أيام · مثل الأيام السبعة السابقة</string>
+    <string name="bo_chart_sub_week_less_fmt">آخر 7 أيام · أقل بـ %d من الأيام السبعة السابقة</string>
+    <string name="bo_chart_sub_week_more_fmt">آخر 7 أيام · أكثر بـ %d من الأيام السبعة السابقة</string>
+    <string name="bo_chart_sub_by_you_week">من طرفك خلال آخر 7 أيام</string>
+    <string name="bo_chart_sub_new_week_fmt">منها %d خلال آخر 7 أيام</string>
+    <string name="bo_chart_sub_avg_days_fmt">آخر 7 أيام · متوسط المدة %s أيام</string>
+    <string name="bo_chart_sub_team_today_fmt">للفريق اليوم · %d أعضاء نشطون</string>
+    <string name="bo_chip_critical_open_fmt">حرجة قيد المعالجة: %d</string>
+    <string name="bo_chip_resolved_7d_fmt">محلولة: %d</string>
+    <string name="bo_chip_avg_hours_fmt">متوسط المدة: %s سا</string>
+    <string name="bo_chip_answers_ok_fmt">إجابات مناسبة: %d %%</string>
+    <string name="bo_chip_kb_to_review_fmt">للمراجعة: %d</string>
+    <string name="bo_chip_directory_fresh_fmt">الدليل محدَّث: %d %%</string>
+    <string name="bo_chip_kb_drafts_fmt">مسودات: %d</string>
+    <string name="bo_chip_requests_open_fmt">قيد الانتظار: %d</string>
+    <string name="bo_chip_consents_withdrawn_fmt">موافقات مسحوبة: %d</string>
+    <string name="bo_chip_staff_inactive_fmt">حسابات معطَّلة: %d</string>
+    <string name="bo_chip_users_active_fmt">مستخدمات نشطات: %d</string>
+    <string name="bo_chip_users_active_masked">مستخدمات نشطات: أقل من 5</string>
+    <plurals name="bo_todo_safety_critical">
+        <item quantity="zero">%d تنبيهات حرجة تنتظر التكفّل</item>
+        <item quantity="one">تنبيه حرج واحد ينتظر التكفّل</item>
+        <item quantity="two">%d تنبيهات حرجة تنتظر التكفّل</item>
+        <item quantity="few">%d تنبيهات حرجة تنتظر التكفّل</item>
+        <item quantity="many">%d تنبيهات حرجة تنتظر التكفّل</item>
+        <item quantity="other">%d تنبيهات حرجة تنتظر التكفّل</item>
+    </plurals>
+    <plurals name="bo_todo_safety_open">
+        <item quantity="zero">%d تنبيهات مفتوحة للتكفّل</item>
+        <item quantity="one">تنبيه مفتوح واحد للتكفّل</item>
+        <item quantity="two">%d تنبيهات مفتوحة للتكفّل</item>
+        <item quantity="few">%d تنبيهات مفتوحة للتكفّل</item>
+        <item quantity="many">%d تنبيهات مفتوحة للتكفّل</item>
+        <item quantity="other">%d تنبيهات مفتوحة للتكفّل</item>
+    </plurals>
+    <plurals name="bo_todo_kb_to_review">
+        <item quantity="zero">%d بطاقات من فريق المحتوى تنتظر مراجعتك</item>
+        <item quantity="one">بطاقة واحدة من فريق المحتوى تنتظر مراجعتك</item>
+        <item quantity="two">%d بطاقات من فريق المحتوى تنتظر مراجعتك</item>
+        <item quantity="few">%d بطاقات من فريق المحتوى تنتظر مراجعتك</item>
+        <item quantity="many">%d بطاقات من فريق المحتوى تنتظر مراجعتك</item>
+        <item quantity="other">%d بطاقات من فريق المحتوى تنتظر مراجعتك</item>
+    </plurals>
+    <plurals name="bo_todo_answers_to_review">
+        <item quantity="zero">%d إجابات للرفيقة للتقييم</item>
+        <item quantity="one">إجابة واحدة للرفيقة للتقييم</item>
+        <item quantity="two">%d إجابات للرفيقة للتقييم</item>
+        <item quantity="few">%d إجابات للرفيقة للتقييم</item>
+        <item quantity="many">%d إجابات للرفيقة للتقييم</item>
+        <item quantity="other">%d إجابات للرفيقة للتقييم</item>
+    </plurals>
+    <plurals name="bo_todo_org_outdated_n">
+        <item quantity="zero">%d خدمات يجب التحقق منها (أكثر من 12 شهرًا)</item>
+        <item quantity="one">خدمة واحدة يجب التحقق منها (أكثر من 12 شهرًا)</item>
+        <item quantity="two">%d خدمات يجب التحقق منها (أكثر من 12 شهرًا)</item>
+        <item quantity="few">%d خدمات يجب التحقق منها (أكثر من 12 شهرًا)</item>
+        <item quantity="many">%d خدمات يجب التحقق منها (أكثر من 12 شهرًا)</item>
+        <item quantity="other">%d خدمات يجب التحقق منها (أكثر من 12 شهرًا)</item>
+    </plurals>
+    <plurals name="bo_todo_org_due_soon_n">
+        <item quantity="zero">%d خدمات للتحقق خلال الشهر</item>
+        <item quantity="one">خدمة واحدة للتحقق خلال الشهر</item>
+        <item quantity="two">%d خدمات للتحقق خلال الشهر</item>
+        <item quantity="few">%d خدمات للتحقق خلال الشهر</item>
+        <item quantity="many">%d خدمات للتحقق خلال الشهر</item>
+        <item quantity="other">%d خدمات للتحقق خلال الشهر</item>
+    </plurals>
+    <plurals name="bo_todo_requests_deletion">
+        <item quantity="zero">%d طلبات حذف معلّقة</item>
+        <item quantity="one">طلب حذف واحد معلّق</item>
+        <item quantity="two">%d طلبات حذف معلّقة</item>
+        <item quantity="few">%d طلبات حذف معلّقة</item>
+        <item quantity="many">%d طلبات حذف معلّقة</item>
+        <item quantity="other">%d طلبات حذف معلّقة</item>
+    </plurals>
+    <plurals name="bo_todo_requests_open">
+        <item quantity="zero">%d طلبات معلّقة</item>
+        <item quantity="one">طلب واحد معلّق</item>
+        <item quantity="two">%d طلبات معلّقة</item>
+        <item quantity="few">%d طلبات معلّقة</item>
+        <item quantity="many">%d طلبات معلّقة</item>
+        <item quantity="other">%d طلبات معلّقة</item>
+    </plurals>
+    <plurals name="bo_todo_roles_missing_n">
+        <item quantity="zero">%d أدوار بلا أي عضو نشط</item>
+        <item quantity="one">دور واحد بلا أي عضو نشط</item>
+        <item quantity="two">%d أدوار بلا أي عضو نشط</item>
+        <item quantity="few">%d أدوار بلا أي عضو نشط</item>
+        <item quantity="many">%d أدوار بلا أي عضو نشط</item>
+        <item quantity="other">%d أدوار بلا أي عضو نشط</item>
+    </plurals>
+    <string name="bo_cta_open">فتح</string>
+    <string name="bo_cta_review">مراجعة</string>
+    <string name="bo_cta_evaluate">تقييم</string>
+    <string name="bo_cta_verify">تحقق</string>
+    <string name="bo_cta_handle">معالجة</string>
+    <string name="bo_cta_create_account">إنشاء</string>
+    <string name="bo_notifs_subtitle">ما حدث لدورك خلال الثلاثين يومًا الأخيرة.</string>
+    <string name="bo_home_stats_unavailable">الإحصائيات غير متاحة</string>
+    <string name="bo_home_stats_unavailable_sub">يجب تحديث الخادم (docker compose up --build).</string>
+    <string name="bo_ds_incomplete">مجموعة البيانات غير مكتملة</string>
+    <string name="bo_ds_loaded_sub">تُحمَّل تلقائيًا عند أول تشغيل للخادم.</string>
+    <string name="bo_ds_also">بيانات أخرى مولَّدة</string>
+    <string name="bo_ds_consents">الموافقات</string>
+    <string name="bo_ds_checkins">التقييمات اليومية</string>
+    <string name="bo_ds_alerts">تنبيهات الضيق</string>
+    <string name="bo_ds_surveys">إجابات الاستبيان</string>
+    <string name="bo_ds_target_fmt">الهدف: %d</string>
+    <string name="bo_ds_target_ok_fmt">تحقق الهدف: %d</string>
+    <string name="bo_ds_fact_fictional">لا أي شخص حقيقي: أرقام الاختبار من 39990001 إلى 39990200.</string>
+    <string name="bo_ds_fact_seed">قابلة لإعادة الإنتاج: البذرة نفسها تعطي دائمًا البيانات نفسها.</string>
+    <string name="bo_ds_fact_kept">لا يُستبدل شيء: حساباتك وبطاقاتك وخدماتك محفوظة.</string>
+    <string name="bo_stats_of_registered_fmt">من %s مسجَّلة</string>
+    <string name="bo_stats_all_time">منذ الإطلاق</string>
+    <string name="bo_stats_topics_sub">أسئلة طُرحت على الرفيقة، حسب الموضوع</string>
+    <string name="bo_stats_safety_sub">كل التنبيهات حسب تقدّمها</string>
+    <string name="bo_stats_alerts_label">تنبيهات</string>
+    <string name="bo_stats_masked_short">مجموعة صغيرة جدًا</string>
+    <string name="bo_notifs_empty_title">كل شيء محدَّث</string>
+    <string name="bo_notifs_empty_text">ستصلك هنا كل جديد يخص دورك.</string>
+    <string name="bo_notifs_empty_safety">لا تنبيه جديد. ستُعلَم هنا فور وصول تنبيه أو إسناده إليك.</string>
+    <string name="bo_notifs_empty_clinical">لا بطاقة للمراجعة. ستُعلَم هنا فور إيداع فريق المحتوى لبطاقة.</string>
+    <string name="bo_notifs_empty_content">لا جديد. ستُعلَم هنا عند المصادقة على بطاقة أو سحبها.</string>
+    <string name="bo_notifs_empty_data">لا طلب جديد. ستُعلَم هنا فور إرسال مستخدمة لطلب.</string>
 </resources>

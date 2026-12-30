@@ -13,22 +13,25 @@
 
     <!-- Bandeau : données de démonstration -->
     <LinearLayout
-        android:layout_width="match_parent"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginStart="@dimen/space_m"
         android:layout_marginTop="@dimen/space_s"
         android:layout_marginEnd="@dimen/space_m"
-        android:background="@drawable/bg_warning_box"
+        android:background="@drawable/bg_tag_soft"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:padding="10dp">
+        android:paddingStart="8dp"
+        android:paddingTop="4dp"
+        android:paddingEnd="10dp"
+        android:paddingBottom="4dp">
 
         <ImageView
-            android:layout_width="18dp"
-            android:layout_height="18dp"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
             android:importantForAccessibility="no"
-            android:src="@drawable/ic_warning"
-            app:tint="@color/state_warning" />
+            android:src="@drawable/ic_info"
+            app:tint="@color/text_secondary" />
 
         <TextView
             android:layout_width="0dp"
@@ -36,7 +39,7 @@
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:text="@string/directory_demo"
-            android:textColor="@color/state_warning"
+            android:textColor="@color/text_secondary"
             android:textSize="12sp" />
     </LinearLayout>
 

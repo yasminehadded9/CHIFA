@@ -134,6 +134,16 @@ S'y ajoutent des **rappels calculés** : services vérifiés il y a plus de 12 m
 
 **Accueil du back-office adapté au rôle** (`GET /admin/home`) : cloche avec le nombre de non lues, chiffres clés du rôle dans un bandeau défilant (touchés, ils ouvrent l'écran concerné), carte « À traiter », carte « Notifications » (« Tout marquer comme lu »), puis les modules avec une **pastille** du nombre d'éléments à traiter. Pour le responsable des données et l'administrateur, les indicateurs B7 sont **en haut de la page** (et non dans une tuile), toujours masqués sous 5 personnes. Le registre des consentements présente une carte par finalité (barre donnés / retirés / expirés, étiquette « dans l'application » ou « hors application »).
 
+**Accueil simplifié (dernière version)** : un bandeau (bonjour, rôle, cloche, avatar qui ouvre Mon profil, où se trouve aussi la déconnexion), une **carte statistique propre au travail du rôle** avec la courbe des 7 derniers jours (aujourd'hui surligné), **une seule chose à faire** avec son bouton, puis les espaces du rôle avec leurs pastilles. Les notifications s'ouvrent en touchant la cloche.
+
+| Rôle | Statistique de l'accueil | Étiquettes |
+|---|---|---|
+| Référent sécurité | Alertes reçues sur 7 jours (écart avec la semaine précédente) | critiques en cours, résolues, délai moyen |
+| Relecteur clinique | Fiches qu'il a validées sur 7 jours | réponses jugées appropriées (%), fiches à relire |
+| Équipe contenu | Fiches en ligne, jour par jour | annuaire à jour (%), brouillons |
+| Responsable des données | Demandes traitées sur 7 jours (délai moyen) | en attente, consentements retirés |
+| Administrateur | Membres de l'équipe connectés par jour | comptes désactivés, utilisatrices actives (masqué sous 5) |
+
 **Côté utilisatrice** (calcul sur le téléphone, rien n'est envoyé au serveur) : pastille numérique sur la carte **Bibliothèque** (fiches validées arrivées depuis la dernière visite et pas encore lues, étiquette « Nouveau » dans la liste), sur l'onglet **Annuaire** (nouveaux services) et sur **Mes données** (l'équipe a répondu à une demande). Au premier lancement, le contenu déjà présent sert de point de départ : seules les vraies nouveautés sont signalées.
 
 ## Étape 11 : serveur API et base PostgreSQL
