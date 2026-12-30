@@ -1,6 +1,6 @@
 # Dossier de conception CHIFAA
 
-Ce dossier reprend les livrables de conception du cahier des charges (objectifs 1 à 4) : cas d'utilisation, MCD, MLD, script SQL et choix d'architecture. Les diagrammes sont écrits en **Mermaid**, que GitHub et Android Studio (aperçu Markdown) affichent directement. On peut aussi les coller dans mermaid.live pour les exporter en image dans le rapport.
+Ce dossier reprend les livrables de conception du cahier des charges (objectifs 1 à 4) : cas d'utilisation, MCD, MLD, script SQL et choix d'architecture. Les diagrammes sont écrits en Mermaid, que GitHub et Android Studio (aperçu Markdown) affichent directement. On peut aussi les coller dans mermaid.live pour les exporter en image dans le rapport.
 
 ## 1. Acteurs
 
@@ -74,27 +74,27 @@ flowchart LR
 
 Cas détaillés (scénario nominal et exceptions) pour les trois parcours testés :
 
-**CU1 — S'inscrire (M1).** *Acteur* : utilisatrice. *Précondition* : aucun compte pour ce numéro.
-1. Elle confirme avoir 18 ans ou plus. *Exception* : moins de 18 ans → inscription bloquée, message d'orientation.
+CU1 : S'inscrire (M1). *Acteur* : utilisatrice. *Précondition* : aucun compte pour ce numéro.
+1. Elle confirme avoir 18 ans ou plus. *Exception* : moins de 18 ans -> inscription bloquée, message d'orientation.
 2. Elle lit et accepte trois consentements séparés : service, données de santé, enquête. Chacun est enregistré avec sa version, sa date et son mode de recueil.
 3. Elle choisit sa tranche d'âge, son gouvernorat (24) et sa langue.
 4. Elle saisit son téléphone et le code reçu (SMS simulé). *Exceptions* : numéro invalide ou déjà inscrit, code faux ou expiré.
 5. Le système crée le pseudonyme (UUID), chiffre le téléphone dans `identities` et ouvre le tableau de bord.
 
-**CU2 — Remplir un bilan (M3).** *Précondition* : consentement santé « Donné ».
+CU2 : Remplir un bilan (M3). *Précondition* : consentement santé « Donné ».
 1. Depuis la carte « Aujourd'hui », elle ouvre le bilan du jour.
 2. Elle choisit son humeur (obligatoire) et l'intensité de chaque effet (0 à 3).
 3. Le système enregistre le bilan (un seul par jour) et met à jour la carte et le graphique. *Exception* : sans consentement santé, l'Espace santé reste fermé et un lien mène à « Gérer mes consentements ».
 
-**CU3 — Conversation avec détresse (M5 → B3).**
+CU3 : Conversation avec détresse (M5 -> B3).
 1. Elle écrit au compagnon.
-2. Le système détecte un signal de détresse (liste de mots provisoire, **à remplacer par celle fournie par l'encadrant**).
+2. Le système détecte un signal de détresse (liste de mots provisoire, à remplacer par celle fournie par l'encadrant).
 3. Il affiche aussitôt une carte d'aide : ressources de l'équipe CHIFAA (aucun numéro inventé) et un accès aux services de soutien psychologique.
 4. Il crée un événement de sécurité « Open », visible par le référent sécurité, qui l'attribue, le traite et le clôt avec l'action menée.
 
 ## 3. Modèle conceptuel (MCD)
 
-Entités et associations, avec les cardinalités côté parent et côté enfant. Les 5 tables d'association du catalogue (choix multiples) apparaissent comme des entités faibles. Les **3 extensions** sont en fin de liste.
+Entités et associations, avec les cardinalités côté parent et côté enfant. Les 5 tables d'association du catalogue (choix multiples) apparaissent comme des entités faibles. Les 3 extensions sont en fin de liste.
 
 ```mermaid
 erDiagram
@@ -129,46 +129,46 @@ erDiagram
     staff ||--o{ answer_reviews : "rédige"
 ```
 
-Lecture des symboles : `||` exactement un, `|o` zéro ou un, `o{` zéro ou plusieurs. Ainsi, `users |o--o{ consents` signifie : un consentement est lié à **zéro ou une** utilisatrice (zéro après la suppression du compte, gardé comme preuve), et une utilisatrice a zéro ou plusieurs consentements.
+Lecture des symboles : `||` exactement un, `|o` zéro ou un, `o{` zéro ou plusieurs. Ainsi, `users |o--o{ consents` signifie : un consentement est lié à zéro ou une utilisatrice (zéro après la suppression du compte, gardé comme preuve), et une utilisatrice a zéro ou plusieurs consentements.
 
 ## 4. Modèle logique (MLD)
 
 Notation : <u>clé primaire</u>, `#` clé étrangère. Les types, contraintes et descriptions sont dans `DICTIONNAIRE_DE_DONNEES.md`. Le script complet est dans `server/db/schema.sql` (PostgreSQL).
 
-- **users** (<u>user_pid</u>, age_band, governorate, preferred_language, access_channel, age_confirmed_18plus, registration_date, last_active_date)
-- **identities** (<u>identity_record_id</u>, user_pid #, phone_number_enc, phone_hash, display_name_enc, created_at)
-- **consents** (<u>consent_id</u>, user_pid #, consent_purpose, consent_version, consent_status, given_at, withdrawn_at, capture_method)
-- **health_profiles** (<u>user_pid</u> #, cancer_type, care_phase, diagnosis_period_band, diagnosis_year, facility_type, fertility_info_interest, health_consent_version, updated_at)
-- **health_profile_treatments** (<u>user_pid</u> #, <u>treatment_type</u>)
-- **health_checkins** (<u>checkin_id</u>, user_pid #, checkin_date, mood)
-- **checkin_side_effects** (<u>checkin_id</u> #, <u>side_effect</u>, intensity)
-- **staff** (<u>staff_id</u>, login, password_hash, role, mfa_enabled, active, created_at)
-- **kb_items** (<u>content_id</u>, clinical_reviewer #, superseded_by #, title, topic, content_text, language, source_type, source_reference, evidence_level, local_applicability, content_version, approval_status, review_date, expiry_date, is_fictional)
-- **organisations** (<u>org_id</u>, org_name, service_type, governorate, contact_phone, address, cost, verified_date, verification_method)
-- **organisation_languages** (<u>org_id</u> #, <u>language</u>)
-- **chat_sessions** (<u>session_id</u>, user_pid #, channel, started_at, ended_at)
-- **messages** (<u>message_id</u>, session_id #, content_id #, sender_role, message_timestamp, message_text, detected_language, topic_tag, distress_flag, rephrase_flag, error_flag, response_latency_ms, kb_version, user_feedback)
-- **safety_events** (<u>event_id</u>, user_pid #, session_id #, reviewer_id #, org_id #, trigger_type, severity, action_taken, event_status, flagged_at, resolved_at, referral_outcome)
-- **game_modules** (<u>module_id</u>, title, topic, active)
-- **game_attempts** (<u>attempt_id</u>, user_pid #, module_id #, attempt_number, pre_score, quiz_score, completion_status, completed_at)
-- **survey_responses** (<u>response_id</u>, user_pid #, consent_id #, survey_wave, survey_date, time_since_diagnosis_band, quality_of_life_score, chifaa_satisfaction, open_comments)
-- **survey_unmet_needs** (<u>response_id</u> #, <u>need</u>)
-- **survey_support_sources** (<u>response_id</u> #, <u>source</u>)
-- **data_requests** (<u>request_id</u>, user_pid #, handled_by #, record_type, received_at, closed_at, outcome, inpdp_notified)
-- **access_log** (<u>log_id</u>, staff_id #, table_name, record_ref, action, purpose, accessed_at)
-- **appointments** (<u>appointment_id</u>, user_pid #, appointment_at, label, created_at)
-- **journal_entries** (<u>entry_id</u>, user_pid #, entry_date, mood, entry_text_enc, created_at)
-- **answer_reviews** (<u>message_id</u> #, reviewer_id #, verdict, comment, reviewed_at)
-- **auth_refresh_tokens** (<u>token_hash</u>, user_pid #, staff_id #, subject_type, expires_at, revoked, created_at) — extension technique : sessions à durée limitée
+- users (<u>user_pid</u>, age_band, governorate, preferred_language, access_channel, age_confirmed_18plus, registration_date, last_active_date)
+- identities (<u>identity_record_id</u>, user_pid #, phone_number_enc, phone_hash, display_name_enc, created_at)
+- consents (<u>consent_id</u>, user_pid #, consent_purpose, consent_version, consent_status, given_at, withdrawn_at, capture_method)
+- health_profiles (<u>user_pid</u> #, cancer_type, care_phase, diagnosis_period_band, diagnosis_year, facility_type, fertility_info_interest, health_consent_version, updated_at)
+- health_profile_treatments (<u>user_pid</u> #, <u>treatment_type</u>)
+- health_checkins (<u>checkin_id</u>, user_pid #, checkin_date, mood)
+- checkin_side_effects (<u>checkin_id</u> #, <u>side_effect</u>, intensity)
+- staff (<u>staff_id</u>, login, password_hash, role, mfa_enabled, active, created_at)
+- kb_items (<u>content_id</u>, clinical_reviewer #, superseded_by #, title, topic, content_text, language, source_type, source_reference, evidence_level, local_applicability, content_version, approval_status, review_date, expiry_date, is_fictional)
+- organisations (<u>org_id</u>, org_name, service_type, governorate, contact_phone, address, cost, verified_date, verification_method)
+- organisation_languages (<u>org_id</u> #, <u>language</u>)
+- chat_sessions (<u>session_id</u>, user_pid #, channel, started_at, ended_at)
+- messages (<u>message_id</u>, session_id #, content_id #, sender_role, message_timestamp, message_text, detected_language, topic_tag, distress_flag, rephrase_flag, error_flag, response_latency_ms, kb_version, user_feedback)
+- safety_events (<u>event_id</u>, user_pid #, session_id #, reviewer_id #, org_id #, trigger_type, severity, action_taken, event_status, flagged_at, resolved_at, referral_outcome)
+- game_modules (<u>module_id</u>, title, topic, active)
+- game_attempts (<u>attempt_id</u>, user_pid #, module_id #, attempt_number, pre_score, quiz_score, completion_status, completed_at)
+- survey_responses (<u>response_id</u>, user_pid #, consent_id #, survey_wave, survey_date, time_since_diagnosis_band, quality_of_life_score, chifaa_satisfaction, open_comments)
+- survey_unmet_needs (<u>response_id</u> #, <u>need</u>)
+- survey_support_sources (<u>response_id</u> #, <u>source</u>)
+- data_requests (<u>request_id</u>, user_pid #, handled_by #, record_type, received_at, closed_at, outcome, inpdp_notified)
+- access_log (<u>log_id</u>, staff_id #, table_name, record_ref, action, purpose, accessed_at)
+- appointments (<u>appointment_id</u>, user_pid #, appointment_at, label, created_at)
+- journal_entries (<u>entry_id</u>, user_pid #, entry_date, mood, entry_text_enc, created_at)
+- answer_reviews (<u>message_id</u> #, reviewer_id #, verdict, comment, reviewed_at)
+- auth_refresh_tokens (<u>token_hash</u>, user_pid #, staff_id #, subject_type, expires_at, revoked, created_at) : extension technique : sessions à durée limitée
 
-**Règles à la suppression du parent** : 31 clés étrangères (25 du catalogue + 6 des extensions).
-- **CASCADE** pour les données personnelles : elles partent avec le compte.
-- **SET NULL** pour les preuves (consentements, alertes, demandes) : elles restent sans lien vers la personne.
-- **RESTRICT** vers `staff` et `game_modules` : on ne supprime pas un référentiel encore cité.
+Règles à la suppression du parent : 31 clés étrangères (25 du catalogue + 6 des extensions).
+- CASCADE pour les données personnelles : elles partent avec le compte.
+- SET NULL pour les preuves (consentements, alertes, demandes) : elles restent sans lien vers la personne.
+- RESTRICT vers `staff` et `game_modules` : on ne supprime pas un référentiel encore cité.
 
 Le tableau complet est dans `DICTIONNAIRE_DE_DONNEES.md`.
 
-**Types PostgreSQL** (section 5.1) : `UUID` pour les pseudonymes et identifiants techniques, `DATE` et `TIMESTAMPTZ` pour les dates, `BOOLEAN`, `BYTEA` pour les champs chiffrés, `NUMERIC(5,2)` pour les scores, `SMALLINT` pour les petites échelles. Les identifiants lisibles (`CS-#####`, `REQ-###`) viennent de séquences.
+Types PostgreSQL (section 5.1) : `UUID` pour les pseudonymes et identifiants techniques, `DATE` et `TIMESTAMPTZ` pour les dates, `BOOLEAN`, `BYTEA` pour les champs chiffrés, `NUMERIC(5,2)` pour les scores, `SMALLINT` pour les petites échelles. Les identifiants lisibles (`CS-#####`, `REQ-###`) viennent de séquences.
 
 ## 5. Architecture
 
@@ -193,16 +193,16 @@ flowchart LR
     API -- "/catalog/sync (fiches validées, annuaire, modules)" --> CACHE
 ```
 
-**Choix**
-1. **PostgreSQL** est la base centrale, comme le demande la section 5 : une seule base pour les utilisatrices et pour l'équipe (back-office), avec les types, contraintes et règles de suppression du catalogue.
-2. **L'API est le seul chemin vers les données.** Toutes les règles qui protègent les personnes sont dans le serveur : un écran peut être contourné, pas l'API. Chaque route déclare le droit nécessaire ; le rôle et l'état actif du compte sont relus en base à chaque requête.
-3. **SQLite reste sur le téléphone, mais seulement comme copie hors ligne** des contenus publics (fiches validées non expirées, annuaire, modules du jeu). C'est la réponse à « connexion faible » (section 6) : la bibliothèque et l'annuaire marchent sans réseau. La copie est remplacée en une transaction au démarrage et au retour du réseau ; un code de version évite de retélécharger ce qui n'a pas changé (HTTP 304).
-4. **Node.js / Express** : léger, lancé avec l'appli par une seule commande (`docker compose up`), testé avec `node:test`. Le compagnon y est porté à l'identique (mêmes listes de mots que `CompanionKeywords`, vérifié par un test).
-5. **Aucun secret dans le dépôt** : mot de passe de la base, clés de chiffrement, clé des jetons et certificat HTTPS sont créés au premier lancement dans un volume Docker. Seul le certificat public est copié dans l'appli.
+Choix
+1. PostgreSQL est la base centrale, comme le demande la section 5 : une seule base pour les utilisatrices et pour l'équipe (back-office), avec les types, contraintes et règles de suppression du catalogue.
+2. L'API est le seul chemin vers les données. Toutes les règles qui protègent les personnes sont dans le serveur : un écran peut être contourné, pas l'API. Chaque route déclare le droit nécessaire ; le rôle et l'état actif du compte sont relus en base à chaque requête.
+3. SQLite reste sur le téléphone, mais seulement comme copie hors ligne des contenus publics (fiches validées non expirées, annuaire, modules du jeu). C'est la réponse à « connexion faible » (section 6) : la bibliothèque et l'annuaire marchent sans réseau. La copie est remplacée en une transaction au démarrage et au retour du réseau ; un code de version évite de retélécharger ce qui n'a pas changé (HTTP 304).
+4. Node.js / Express : léger, lancé avec l'appli par une seule commande (`docker compose up`), testé avec `node:test`. Le compagnon y est porté à l'identique (mêmes listes de mots que `CompanionKeywords`, vérifié par un test).
+5. Aucun secret dans le dépôt : mot de passe de la base, clés de chiffrement, clé des jetons et certificat HTTPS sont créés au premier lancement dans un volume Docker. Seul le certificat public est copié dans l'appli.
 
-**Ce qui reste simulé** : l'envoi des SMS (code de connexion et double authentification de l'équipe). Le serveur génère et vérifie le code ; il le renvoie dans la réponse pour que l'appli l'affiche dans un « SMS simulé ». Pour un déploiement réel, il suffirait d'appeler un fournisseur de SMS à cet endroit et de ne plus renvoyer le code (`SIMULATED_SMS=false`).
+Ce qui reste simulé : l'envoi des SMS (code de connexion et double authentification de l'équipe). Le serveur génère et vérifie le code ; il le renvoie dans la réponse pour que l'appli l'affiche dans un « SMS simulé ». Pour un déploiement réel, il suffirait d'appeler un fournisseur de SMS à cet endroit et de ne plus renvoyer le code (`SIMULATED_SMS=false`).
 
-**Sessions**
+Sessions
 - Connexion : code SMS (utilisatrice) ou mot de passe + code (équipe). Le serveur renvoie un jeton d'accès JWT (15 minutes) et un jeton de renouvellement aléatoire, dont seule l'empreinte SHA-256 est en base. Chaque renouvellement remplace le jeton (rotation).
 - Équipe : la session se ferme après 15 minutes sans requête. Utilisatrice : 30 jours.
 - Déconnexion, désactivation d'un membre ou suppression d'un compte : les sessions concernées sont fermées immédiatement.
@@ -212,7 +212,7 @@ flowchart LR
 | Exigence | Réalisation |
 |---|---|
 | HTTPS entre l'application et l'API | HTTPS uniquement (TLS 1.2+, HSTS) ; HTTP refusé par l'appli (`network_security_config`) ; certificat du serveur épinglé |
-| Mots de passe hachés (bcrypt ou Argon2) | **bcrypt** (coût 10) côté serveur ; 5 échecs → blocage 5 min (HTTP 423) |
+| Mots de passe hachés (bcrypt ou Argon2) | bcrypt (coût 10) côté serveur ; 5 échecs -> blocage 5 min (HTTP 423) |
 | Téléphone chiffré dans `identities` | AES-256-GCM côté serveur (clé hors du dépôt) ; recherche par empreinte HMAC-SHA256 ; jamais dans le profil ; déchiffré seulement pour l'export de ses propres données et pour le responsable des données (motif obligatoire, consultation journalisée avant le déchiffrement) |
 | Jetons à durée limitée | JWT de 15 min + renouvellement avec rotation ; session d'équipe fermée après 15 min d'inactivité ; double authentification (simulée) pour l'équipe |
 | Contrôle des droits pour chaque requête | middleware `requireStaff(droit)` sur chaque route ; matrice unique `rights.js` (13 droits × 5 rôles), testée exhaustivement |
@@ -220,7 +220,7 @@ flowchart LR
 | Verrouillage par code ou biométrie (option) | Non réalisé (optionnel) |
 | Aucune donnée de santé dans les notifications | L'application n'envoie aucune notification |
 | Français et arabe, droite à gauche, aucun texte en dur | `values/` et `values-ar/` (mêmes clés, vérifié par test) ; `supportsRtl` |
-| Taille de texte réglable | Profil › Taille du texte (3 niveaux, tous les écrans) |
+| Taille de texte réglable | Profil > Taille du texte (3 niveaux, tous les écrans) |
 | Contrastes, lecteurs d'écran | Palette contrastée ; `contentDescription` sur les icônes, visages d'humeur et graphique |
 | Hors ligne puis synchronisation | Fiches, annuaire et jeu lisibles sans réseau (copie SQLite), synchronisés au retour du réseau (`ChifaaApp`, `CatalogSync`) ; les actions personnelles demandent le réseau et affichent un message clair sinon |
 | Android obligatoire, iOS bonus | Android 8.0+ ; iOS non réalisé |
@@ -231,6 +231,6 @@ flowchart LR
 
 ## 7. Points en attente de l'équipe CHIFAA
 
-- **Numéros d'aide et d'urgence** : les textes `chat_distress_resource` et `chat_distress_emergency` sont à remplir par l'équipe CHIFAA (aucun numéro inventé).
+- Numéros d'aide et d'urgence : les textes `chat_distress_resource` et `chat_distress_emergency` sont à remplir par l'équipe CHIFAA (aucun numéro inventé).
 - Quatre listes du catalogue non détaillées dans le cahier (AT-007, AT-073, AT-022, AT-044) : des valeurs provisoires sont dans `AppConstants` et `server/src/lib/constants.js`.
 - Envoi réel des SMS : hors périmètre (simulé).
