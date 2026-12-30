@@ -17,6 +17,8 @@ import com.example.chifaa.database.KbDao;
 import com.example.chifaa.models.KbItem;
 import com.example.chifaa.utils.AppConstants;
 import com.example.chifaa.utils.ReadHistory;
+import com.example.chifaa.utils.NewsTracker;
+import com.example.chifaa.network.CatalogSync;
 import com.example.chifaa.utils.SessionManager;
 import com.example.chifaa.utils.UiUtils;
 import com.example.chifaa.utils.ValidationUtils;
@@ -167,7 +169,11 @@ public class LibraryActivity extends ChifaaActivity implements KbAdapter.OnItemC
         List<KbItem> items = dao.search(keyword, topicFilter, languageFilter,
                 chipViewed.isChecked() ? viewed : null);
 
-        rv.setAdapter(new KbAdapter(items, viewed, this));
+        // « Nouveau » : fiches validées arrivées depuis la dernière visite et pas encore lues
+        Set<String> nouvelles = CatalogSync.lastSync(this) > 0
+                ? new NewsTracker(this, new SessionManager(this).getUserPid()).newKb(dao.visibleIds(), viewed)
+                : java.util.Collections.<String>emptySet();
+        rv.setAdapter(new KbAdapter(items, viewed, nouvelles, this));
         tvCount.setText(getString(R.string.library_count_fmt, items.size()));
         emptyState.setVisibility(items.isEmpty() ? View.VISIBLE : View.GONE);
         rv.setVisibility(items.isEmpty() ? View.GONE : View.VISIBLE);

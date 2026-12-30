@@ -27,11 +27,18 @@ public class KbAdapter extends RecyclerView.Adapter<KbAdapter.Holder> {
 
     private final List<KbItem> items;
     private final Set<String> viewedIds;
+    private final Set<String> newIds;
     private final OnItemClickListener listener;
 
     public KbAdapter(List<KbItem> items, Set<String> viewedIds, OnItemClickListener listener) {
+        this(items, viewedIds, java.util.Collections.<String>emptySet(), listener);
+    }
+
+    /** @param newIds fiches arrivées depuis la dernière visite (étiquette « Nouveau »). */
+    public KbAdapter(List<KbItem> items, Set<String> viewedIds, Set<String> newIds, OnItemClickListener listener) {
         this.items = items;
         this.viewedIds = viewedIds;
+        this.newIds = newIds;
         this.listener = listener;
     }
 
@@ -61,6 +68,7 @@ public class KbAdapter extends RecyclerView.Adapter<KbAdapter.Holder> {
         }
 
         h.ivViewed.setVisibility(viewedIds.contains(item.contentId) ? View.VISIBLE : View.GONE);
+        h.tvNew.setVisibility(newIds.contains(item.contentId) ? View.VISIBLE : View.GONE);
         h.itemView.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -75,7 +83,7 @@ public class KbAdapter extends RecyclerView.Adapter<KbAdapter.Holder> {
     }
 
     static class Holder extends RecyclerView.ViewHolder {
-        final TextView tvTopic, tvLanguage, tvTitle, tvExcerpt, tvEvidence;
+        final TextView tvTopic, tvLanguage, tvTitle, tvExcerpt, tvEvidence, tvNew;
         final ImageView ivViewed;
 
         Holder(@NonNull View itemView) {
@@ -86,6 +94,7 @@ public class KbAdapter extends RecyclerView.Adapter<KbAdapter.Holder> {
             tvExcerpt = itemView.findViewById(R.id.tvExcerpt);
             tvEvidence = itemView.findViewById(R.id.tvEvidence);
             ivViewed = itemView.findViewById(R.id.ivViewed);
+            tvNew = itemView.findViewById(R.id.tvNew);
         }
     }
 }

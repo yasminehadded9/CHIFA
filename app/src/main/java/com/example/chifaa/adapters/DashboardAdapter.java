@@ -13,6 +13,7 @@ import androidx.core.graphics.ColorUtils;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.chifaa.R;
+import com.example.chifaa.utils.NewsTracker;
 import com.example.chifaa.models.DashboardTile;
 
 import java.util.List;
@@ -53,6 +54,11 @@ public class DashboardAdapter extends RecyclerView.Adapter<DashboardAdapter.Tile
         holder.tvTitle.setText(tile.getTitleRes());
         holder.tvSubtitle.setText(tile.getSubtitleRes());
         holder.tvSoon.setVisibility(tile.isAvailable() ? View.GONE : View.VISIBLE);
+        String badge = NewsTracker.badgeText(tile.getBadge());
+        holder.tvBadge.setVisibility(badge.isEmpty() ? View.GONE : View.VISIBLE);
+        holder.tvBadge.setText(badge);
+        holder.tvBadge.setContentDescription(badge.isEmpty() ? null : holder.itemView.getContext()
+                .getResources().getQuantityString(R.plurals.badge_new_items, tile.getBadge(), tile.getBadge()));
 
         holder.itemView.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -70,7 +76,7 @@ public class DashboardAdapter extends RecyclerView.Adapter<DashboardAdapter.Tile
     static class TileHolder extends RecyclerView.ViewHolder {
         final View iconBg;
         final ImageView ivIcon;
-        final TextView tvTitle, tvSubtitle, tvSoon;
+        final TextView tvTitle, tvSubtitle, tvSoon, tvBadge;
 
         TileHolder(@NonNull View itemView) {
             super(itemView);
@@ -79,6 +85,7 @@ public class DashboardAdapter extends RecyclerView.Adapter<DashboardAdapter.Tile
             tvTitle = itemView.findViewById(R.id.tileTitle);
             tvSubtitle = itemView.findViewById(R.id.tileSubtitle);
             tvSoon = itemView.findViewById(R.id.tileSoon);
+            tvBadge = itemView.findViewById(R.id.tileBadge);
         }
     }
 }

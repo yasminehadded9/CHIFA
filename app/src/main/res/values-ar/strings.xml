@@ -484,7 +484,6 @@
     <string name="bo_inactive">معطّل</string>
     <string name="bo_deactivate">تعطيل</string>
     <string name="bo_reactivate">إعادة التفعيل</string>
-    <string name="bo_reset_password">كلمة مرور جديدة</string>
     <string name="bo_password_changed">تم تغيير كلمة المرور.</string>
     <string name="bo_cannot_deactivate_self">لا يمكنك تعطيل حسابك الخاص.</string>
     <string name="bo_you">أنتِ</string>
@@ -702,8 +701,6 @@
     <string name="bo_log_empty">لا توجد أسطر لهذا الفلتر.</string>
     <string name="bo_log_line_fmt">%1$s · %2$s</string>
     <string name="bo_log_why_fmt">السبب: %1$s</string>
-    <string name="bo_tile_stats">لوحة المؤشرات</string>
-    <string name="bo_tile_stats_sub">مؤشرات مجمّعة</string>
     <string name="bo_stats_title">لوحة المؤشرات</string>
     <string name="bo_stats_subtitle">أرقام مجمّعة فقط. لا يُعرض أي رقم لمجموعة تقلّ عن 5 أشخاص.</string>
     <string name="bo_stats_masked">&lt; 5</string>
@@ -742,7 +739,6 @@
     <string name="bo_ds_error">فشل التحميل: لم تُعدَّل قاعدة البيانات.</string>
     <string name="bo_tile_content_write">تحرير البطاقات</string>
     <string name="bo_tile_content_write_sub">مسودات وإصدارات جديدة</string>
-    <string name="bo_tile_content_both">تحرير البطاقات واعتمادها</string>
 
     <!-- ===== Améliorations : navigation, aujourd'hui, bilans enrichis, bien-être, PDF ===== -->
     <string name="nav_home">الرئيسية</string>
@@ -905,7 +901,7 @@
     <string name="consents_note">تبقى الموافقة المسحوبة في السجل (مع تاريخ السحب): وهذا هو الدليل المطلوب عند التدقيق.</string>
     <string name="identity_title">الهويات</string>
     <string name="identity_subtitle">إيجاد رقم مستخدمة انطلاقًا من اسمها المستعار.</string>
-    <string name="identity_warning">وصول مخصص لمسؤول البيانات. تُسجَّل كل استشارة في سجل الوصول مع سببها. لا تنسخي الرقم في مكان آخر.</string>
+    <string name="identity_warning">تُسجَّل كل استشارة في سجل الوصول قبل العرض، مع رمزك والسبب المختار. تختفي الهوية من الشاشة بمجرد مغادرتها: لا تنسخ الرقم في مكان آخر.</string>
     <string name="identity_pseudonym_hint">الاسم المستعار</string>
     <string name="identity_pseudonym_helper">8 أحرف أولى على الأقل، كما في الطلبات والتنبيهات.</string>
     <string name="identity_lookup">استشارة</string>
@@ -930,4 +926,113 @@
     <string name="api_unreachable">تعذّر الاتصال بخادم شفاء. تحقّقي من الاتصال ثم أعيدي المحاولة.</string>
     <string name="api_health_consent_required">فعّلي أولًا الموافقة على « البيانات الصحية » (بياناتي).</string>
     <string name="api_too_many">طلبات كثيرة: انتظري بضع ثوانٍ ثم أعيدي المحاولة.</string>
+    <!-- Accueil du back-office adapté au rôle -->
+    <string name="bo_home_kpis">الإشراف · مؤشرات مجمَّعة</string>
+    <string name="bo_home_kpis_more">عرض التفاصيل</string>
+    <string name="bo_home_today">اليوم</string>
+    <string name="bo_home_todo">للمعالجة</string>
+    <string name="bo_home_modules">وحداتك</string>
+    <string name="bo_home_no_value">—</string>
+    <string name="bo_home_offline">الأرقام غير متاحة دون اتصال: تبقى الوحدات متاحة.</string>
+    <string name="bo_home_alert_fmt">%1$s · %2$s</string>
+    <string name="bo_kpi_safety_active">تنبيهات قيد المعالجة</string>
+    <string name="bo_mission_safety">تعالج تنبيهات الضيق، الأخطر أولًا.</string>
+    <string name="bo_mission_clinical">تصادق على البطاقات التي يحرّرها فريق المحتوى وتقيّم إجابات الرفيقة.</string>
+    <string name="bo_mission_content">تحرّر البطاقات وتحدّث الدليل وتدير وحدات اللعبة.</string>
+    <string name="bo_mission_data">تعالج الطلبات وتتابع الموافقات وتراقب عمليات الوصول.</string>
+    <string name="bo_mission_admin">تدير حسابات الفريق وتشرف عبر أرقام مجمَّعة.</string>
+    <string name="bo_stat_safety_open">تنبيهات مفتوحة غير مُسندة</string>
+    <string name="bo_stat_safety_critical">حرجة قيد المعالجة</string>
+    <string name="bo_stat_safety_mine">تنبيهاتي قيد المعالجة</string>
+    <string name="bo_stat_safety_resolved_7d">محلولة خلال 7 أيام</string>
+    <string name="bo_stat_safety_avg_hours">متوسط مدة الحل (30 يومًا)</string>
+    <string name="bo_stat_kb_to_review">بطاقات للمراجعة</string>
+    <string name="bo_stat_kb_expiring_30d">بطاقات تُراجَع خلال 30 يومًا</string>
+    <string name="bo_stat_answers_to_review">إجابات الرفيقة للتقييم</string>
+    <string name="bo_stat_kb_reviewed_by_me">بطاقات صادقتُ عليها</string>
+    <string name="bo_stat_kb_drafts">مسودات بانتظار المراجعة</string>
+    <string name="bo_stat_kb_published">بطاقات منشورة</string>
+    <string name="bo_stat_org_outdated">خدمات يجب التحقق منها (أكثر من 12 شهرًا)</string>
+    <string name="bo_stat_org_due_soon">للتحقق خلال الشهر</string>
+    <string name="bo_stat_game_inactive">وحدات لعبة معطَّلة</string>
+    <string name="bo_stat_requests_open">طلبات قيد المعالجة</string>
+    <string name="bo_stat_requests_deletion">طلبات حذف معلّقة</string>
+    <string name="bo_stat_requests_late">طلبات تجاوزت 30 يومًا</string>
+    <string name="bo_stat_consents_withdrawn_30d">موافقات مسحوبة (30 يومًا)</string>
+    <string name="bo_stat_staff_active">أعضاء نشطون</string>
+    <string name="bo_stat_staff_inactive">حسابات معطَّلة</string>
+    <string name="bo_stat_roles_missing">أدوار بلا عضو نشط</string>
+    <string name="bo_todo_safety_critical">تنبيهات حرجة يجب التكفّل بها أولًا: %d</string>
+    <string name="bo_todo_kb_expiring">بطاقات يحلّ موعد مراجعتها خلال 30 يومًا: %d</string>
+    <string name="bo_todo_org_outdated">خدمات تم التحقق منها منذ أكثر من 12 شهرًا، يجب التحقق منها: %d</string>
+    <string name="bo_todo_org_due_soon">خدمات يجب التحقق منها خلال الشهر: %d</string>
+    <string name="bo_todo_requests_late">طلبات معلّقة منذ أكثر من 30 يومًا: %d</string>
+    <string name="bo_todo_roles_missing">أدوار بلا أي عضو نشط (أنشئ حسابًا): %d</string>
+    <string name="bo_todo_generic">للمعالجة: %d</string>
+    <string name="bo_notifs_title">الإشعارات</string>
+    <string name="bo_notifs_title_fmt">الإشعارات (%d غير مقروءة)</string>
+    <string name="bo_notifs_mark_read">تعليم الكل كمقروء</string>
+    <string name="bo_notifs_empty">لا توجد إشعارات حاليًا.</string>
+    <string name="bo_notif_kb_draft_fmt">بطاقة جديدة للمراجعة: %s</string>
+    <string name="bo_notif_kb_approved_fmt">بطاقة صادق عليها المراجع السريري: %s</string>
+    <string name="bo_notif_kb_retired_fmt">بطاقة مسحوبة: %s</string>
+    <string name="bo_notif_safety_new_fmt">تنبيه ضيق جديد (الخطورة: %s)</string>
+    <string name="bo_notif_safety_assigned_fmt">أُسند إليك تنبيه (الخطورة: %s)</string>
+    <string name="bo_notif_request_new_fmt">طلب جديد من مستخدمة: %s</string>
+
+    <!-- Profil du membre (libre-service) -->
+    <string name="bo_profile_title">ملفي الشخصي</string>
+    <string name="bo_profile_subtitle">حسابك وكلمة مرورك: أنت وحدك من يمكنه تعديلهما.</string>
+    <string name="bo_profile_role_fmt">%1$s · %2$s</string>
+    <string name="bo_profile_meta_fmt">أُنشئ الحساب في %1$s · %2$s</string>
+    <string name="bo_profile_mfa_on">المصادقة الثنائية مفعَّلة</string>
+    <string name="bo_profile_mfa_off">المصادقة الثنائية غير مفعَّلة</string>
+    <string name="bo_profile_rights">ما يسمح به دورك</string>
+    <string name="bo_profile_password">تغيير كلمة المرور</string>
+    <string name="bo_profile_password_note">كلمة مرورك لا يعرفها سواك: لا يستطيع المسؤول رؤيتها ولا استبدالها. ستُغلق جلساتك الأخرى.</string>
+    <string name="bo_profile_current">كلمة المرور الحالية *</string>
+    <string name="bo_profile_new">كلمة المرور الجديدة *</string>
+    <string name="bo_profile_save_password">حفظ كلمة المرور الجديدة</string>
+    <string name="bo_profile_error_current_empty">أدخل كلمة مرورك الحالية.</string>
+    <string name="bo_profile_error_current">كلمة المرور الحالية غير صحيحة.</string>
+    <string name="bo_profile_error_same">اختر كلمة مرور مختلفة عن الحالية.</string>
+    <string name="bo_right_accounts">إنشاء حسابات الفريق وتفعيلها وتعطيلها</string>
+    <string name="bo_right_edit_content">تحرير البطاقات (مسودات وإصدارات جديدة)</string>
+    <string name="bo_right_review_content">المصادقة على البطاقات أو سحبها</string>
+    <string name="bo_right_review_answers">تقييم إجابات الرفيقة</string>
+    <string name="bo_right_safety">معالجة تنبيهات الضيق</string>
+    <string name="bo_right_directory">تحديث دليل الخدمات</string>
+    <string name="bo_right_game">تفعيل وحدات اللعبة أو تعطيلها</string>
+    <string name="bo_right_requests">معالجة طلبات المستخدمات</string>
+    <string name="bo_right_consents">الاطلاع على سجل الموافقات</string>
+    <string name="bo_right_identities">الاطلاع على هوية (بسبب إلزامي ومسجَّل)</string>
+    <string name="bo_right_log">مراقبة سجل الوصول</string>
+    <string name="bo_right_stats">الإشراف عبر المؤشرات المجمَّعة (B7)</string>
+    <string name="bo_right_own_profile">تعديل ملفك الشخصي وكلمة مرورك</string>
+
+    <!-- Registre des consentements (présentation par finalité) -->
+    <string name="consents_total_given">ممنوحة</string>
+    <string name="consents_total_withdrawn">مسحوبة</string>
+    <string name="consents_total_expired">منتهية</string>
+    <string name="consents_section_in_app">تُجمع داخل التطبيق</string>
+    <string name="consents_section_off_app">تُجمع خارج التطبيق</string>
+    <string name="consents_tag_in_app">داخل التطبيق</string>
+    <string name="consents_tag_off_app">خارج التطبيق (ورقيًا)</string>
+    <string name="consents_none_yet">لا توجد موافقة مسجَّلة حاليًا.</string>
+    <string name="consents_none_off_app">لا شيء: تُجمع هذه الموافقة خارج التطبيق (مقابلة، اختبار…).</string>
+
+    <!-- Identités -->
+    <string name="identity_rule_title">وصول مبرَّر ومسجَّل</string>
+    <string name="identity_steps">1. أدخل الاسم المستعار (8 أحرف على الأقل).\n2. اختر سبب الاستشارة.\n3. يسجّل الخادم الوصول في السجل، ثم يعرض الهوية طوال مدة الاستشارة.</string>
+
+    <!-- Pastilles « nouveau » côté utilisatrice -->
+    <plurals name="badge_new_items">
+        <item quantity="zero">لا جديد</item>
+        <item quantity="one">جديد واحد</item>
+        <item quantity="two">جديدان</item>
+        <item quantity="few">%d جديدة</item>
+        <item quantity="many">%d جديدًا</item>
+        <item quantity="other">%d جديد</item>
+    </plurals>
+    <string name="library_new">جديد</string>
 </resources>

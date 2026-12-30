@@ -20,6 +20,7 @@ public class DashboardTile {
     private final int subtitleRes;
     private final int colorRes;
     private final boolean available;   // false = module prévu dans une étape suivante
+    private int badge;                 // pastille : nouveautés ou éléments à traiter (0 = aucune)
 
     public DashboardTile(int id, int iconRes, int titleRes, int subtitleRes,
                          int colorRes, boolean available) {
@@ -42,4 +43,12 @@ public class DashboardTile {
     public int getColorRes() { return colorRes; }
 
     public boolean isAvailable() { return available; }
+
+    public int getBadge() { return badge; }
+
+    /** @return la tuile elle-même (écriture chaînée). */
+    public DashboardTile setBadge(int badge) {
+        this.badge = Math.max(0, badge);
+        return this;
+    }
 }

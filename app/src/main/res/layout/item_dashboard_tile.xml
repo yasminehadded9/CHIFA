@@ -46,6 +46,24 @@
                 android:layout_height="1dp"
                 android:layout_weight="1" />
 
+            <!-- Pastille numérique : nouveautés ou éléments à traiter -->
+            <TextView
+                android:id="@+id/tileBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="22dp"
+                android:layout_marginEnd="4dp"
+                android:background="@drawable/bg_badge_count"
+                android:gravity="center"
+                android:minWidth="22dp"
+                android:paddingStart="6dp"
+                android:paddingEnd="6dp"
+                android:textColor="@color/white"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:text="3"
+                tools:visibility="visible" />
+
             <!-- Badge "Bientôt" pour les modules des étapes suivantes -->
             <TextView
                 android:id="@+id/tileSoon"

@@ -519,7 +519,6 @@
     <string name="bo_inactive">Désactivé</string>
     <string name="bo_deactivate">Désactiver</string>
     <string name="bo_reactivate">Réactiver</string>
-    <string name="bo_reset_password">Nouveau mot de passe</string>
     <string name="bo_password_changed">Mot de passe modifié.</string>
     <string name="bo_cannot_deactivate_self">Vous ne pouvez pas désactiver votre propre compte.</string>
     <string name="bo_you">vous</string>
@@ -737,8 +736,6 @@
     <string name="bo_log_empty">Aucune entrée pour ce filtre.</string>
     <string name="bo_log_line_fmt">%1$s · %2$s</string>
     <string name="bo_log_why_fmt">Motif : %1$s</string>
-    <string name="bo_tile_stats">Tableau de bord</string>
-    <string name="bo_tile_stats_sub">Indicateurs agrégés</string>
     <string name="bo_stats_title">Tableau de bord</string>
     <string name="bo_stats_subtitle">Chiffres agrégés uniquement. Aucun chiffre n\'est affiché pour un groupe de moins de 5 personnes.</string>
     <string name="bo_stats_masked">&lt; 5</string>
@@ -777,7 +774,6 @@
     <string name="bo_ds_error">Le chargement a échoué : la base n\'a pas été modifiée.</string>
     <string name="bo_tile_content_write">Rédaction des fiches</string>
     <string name="bo_tile_content_write_sub">Brouillons et nouvelles versions</string>
-    <string name="bo_tile_content_both">Rédaction et validation des fiches</string>
 
     <!-- ===== Améliorations : navigation, aujourd'hui, bilans enrichis, bien-être, PDF ===== -->
     <string name="nav_home">Accueil</string>
@@ -936,7 +932,7 @@
     <string name="consents_note">Un consentement retiré reste dans le registre (avec sa date de retrait) : c\'est la preuve demandée en cas d\'audit.</string>
     <string name="identity_title">Identités</string>
     <string name="identity_subtitle">Retrouver le numéro d\'une utilisatrice à partir de son pseudonyme.</string>
-    <string name="identity_warning">Accès réservé au responsable des données. Chaque consultation est inscrite dans le journal d\'accès avec son motif. Ne recopiez pas le numéro ailleurs.</string>
+    <string name="identity_warning">Chaque consultation est inscrite dans le journal d\'accès AVANT l\'affichage, avec votre code et le motif choisi. L\'identité disparaît de l\'écran dès que vous le quittez : ne recopiez pas le numéro ailleurs.</string>
     <string name="identity_pseudonym_hint">Pseudonyme</string>
     <string name="identity_pseudonym_helper">Au moins les 8 premiers caractères, comme dans les demandes et les alertes.</string>
     <string name="identity_lookup">Consulter</string>
@@ -961,4 +957,109 @@
     <string name="api_unreachable">Serveur CHIFAA injoignable. Vérifiez votre connexion puis réessayez.</string>
     <string name="api_health_consent_required">Activez d\'abord le consentement « Données de santé » (Mes données).</string>
     <string name="api_too_many">Trop de demandes : patientez quelques secondes puis réessayez.</string>
+    <!-- Accueil du back-office adapté au rôle -->
+    <string name="bo_home_kpis">Supervision · indicateurs agrégés</string>
+    <string name="bo_home_kpis_more">Voir le détail</string>
+    <string name="bo_home_today">Aujourd\'hui</string>
+    <string name="bo_home_todo">À traiter</string>
+    <string name="bo_home_modules">Vos modules</string>
+    <string name="bo_home_no_value">—</string>
+    <string name="bo_home_offline">Chiffres indisponibles hors connexion : les modules restent accessibles.</string>
+    <string name="bo_home_alert_fmt">%1$s · %2$s</string>
+    <string name="bo_kpi_safety_active">Alertes en cours</string>
+    <string name="bo_mission_safety">Vous traitez les alertes de détresse, les plus graves d\'abord.</string>
+    <string name="bo_mission_clinical">Vous validez les fiches rédigées par l\'équipe contenu et évaluez les réponses du compagnon.</string>
+    <string name="bo_mission_content">Vous rédigez les fiches, tenez l\'annuaire à jour et gérez les modules du jeu.</string>
+    <string name="bo_mission_data">Vous traitez les demandes, suivez les consentements et contrôlez les accès.</string>
+    <string name="bo_mission_admin">Vous gérez les comptes de l\'équipe et supervisez par des chiffres agrégés.</string>
+    <string name="bo_stat_safety_open">Alertes ouvertes, non attribuées</string>
+    <string name="bo_stat_safety_critical">Critiques en cours</string>
+    <string name="bo_stat_safety_mine">Mes alertes en cours</string>
+    <string name="bo_stat_safety_resolved_7d">Résolues ces 7 jours</string>
+    <string name="bo_stat_safety_avg_hours">Délai moyen de résolution (30 jours)</string>
+    <string name="bo_stat_kb_to_review">Fiches à relire</string>
+    <string name="bo_stat_kb_expiring_30d">Fiches à revoir sous 30 jours</string>
+    <string name="bo_stat_answers_to_review">Réponses du compagnon à évaluer</string>
+    <string name="bo_stat_kb_reviewed_by_me">Fiches que j\'ai validées</string>
+    <string name="bo_stat_kb_drafts">Brouillons en attente de relecture</string>
+    <string name="bo_stat_kb_published">Fiches publiées</string>
+    <string name="bo_stat_org_outdated">Services à revérifier (plus de 12 mois)</string>
+    <string name="bo_stat_org_due_soon">À revérifier dans le mois</string>
+    <string name="bo_stat_game_inactive">Modules du jeu désactivés</string>
+    <string name="bo_stat_requests_open">Demandes en cours</string>
+    <string name="bo_stat_requests_deletion">Suppressions en attente</string>
+    <string name="bo_stat_requests_late">Demandes de plus de 30 jours</string>
+    <string name="bo_stat_consents_withdrawn_30d">Consentements retirés (30 jours)</string>
+    <string name="bo_stat_staff_active">Membres actifs</string>
+    <string name="bo_stat_staff_inactive">Comptes désactivés</string>
+    <string name="bo_stat_roles_missing">Rôles sans membre actif</string>
+    <string name="bo_todo_safety_critical">Alertes critiques à prendre en charge en priorité : %d</string>
+    <string name="bo_todo_kb_expiring">Fiches dont la date de nouvelle revue arrive sous 30 jours : %d</string>
+    <string name="bo_todo_org_outdated">Services vérifiés il y a plus de 12 mois, à revérifier : %d</string>
+    <string name="bo_todo_org_due_soon">Services à revérifier dans le mois : %d</string>
+    <string name="bo_todo_requests_late">Demandes en attente depuis plus de 30 jours : %d</string>
+    <string name="bo_todo_roles_missing">Rôles sans aucun membre actif (créez un compte) : %d</string>
+    <string name="bo_todo_generic">À traiter : %d</string>
+    <string name="bo_notifs_title">Notifications</string>
+    <string name="bo_notifs_title_fmt">Notifications (%d non lues)</string>
+    <string name="bo_notifs_mark_read">Tout marquer comme lu</string>
+    <string name="bo_notifs_empty">Aucune notification pour le moment.</string>
+    <string name="bo_notif_kb_draft_fmt">Nouvelle fiche à relire : %s</string>
+    <string name="bo_notif_kb_approved_fmt">Fiche validée par le relecteur clinique : %s</string>
+    <string name="bo_notif_kb_retired_fmt">Fiche retirée : %s</string>
+    <string name="bo_notif_safety_new_fmt">Nouvelle alerte de détresse (gravité : %s)</string>
+    <string name="bo_notif_safety_assigned_fmt">Une alerte vous a été attribuée (gravité : %s)</string>
+    <string name="bo_notif_request_new_fmt">Nouvelle demande d\'une utilisatrice : %s</string>
+
+    <!-- Profil du membre (libre-service) -->
+    <string name="bo_profile_title">Mon profil</string>
+    <string name="bo_profile_subtitle">Votre compte et votre mot de passe : vous seul(e) pouvez les modifier.</string>
+    <string name="bo_profile_role_fmt">%1$s · %2$s</string>
+    <string name="bo_profile_meta_fmt">Compte créé le %1$s · %2$s</string>
+    <string name="bo_profile_mfa_on">Double authentification active</string>
+    <string name="bo_profile_mfa_off">Double authentification inactive</string>
+    <string name="bo_profile_rights">Ce que votre rôle permet</string>
+    <string name="bo_profile_password">Changer mon mot de passe</string>
+    <string name="bo_profile_password_note">Votre mot de passe n\'est connu que de vous : l\'administrateur ne peut ni le voir ni le remplacer. Vos autres sessions seront fermées.</string>
+    <string name="bo_profile_current">Mot de passe actuel *</string>
+    <string name="bo_profile_new">Nouveau mot de passe *</string>
+    <string name="bo_profile_save_password">Enregistrer le nouveau mot de passe</string>
+    <string name="bo_profile_error_current_empty">Saisissez votre mot de passe actuel.</string>
+    <string name="bo_profile_error_current">Mot de passe actuel incorrect.</string>
+    <string name="bo_profile_error_same">Choisissez un mot de passe différent de l\'actuel.</string>
+    <string name="bo_right_accounts">Créer, activer et désactiver les comptes de l\'équipe</string>
+    <string name="bo_right_edit_content">Rédiger les fiches (brouillons et nouvelles versions)</string>
+    <string name="bo_right_review_content">Valider ou retirer les fiches</string>
+    <string name="bo_right_review_answers">Évaluer les réponses du compagnon</string>
+    <string name="bo_right_safety">Traiter les alertes de détresse</string>
+    <string name="bo_right_directory">Tenir l\'annuaire des services à jour</string>
+    <string name="bo_right_game">Activer ou désactiver les modules du jeu</string>
+    <string name="bo_right_requests">Traiter les demandes des utilisatrices</string>
+    <string name="bo_right_consents">Consulter le registre des consentements</string>
+    <string name="bo_right_identities">Consulter une identité (motif obligatoire, journalisé)</string>
+    <string name="bo_right_log">Contrôler le journal d\'accès</string>
+    <string name="bo_right_stats">Superviser par les indicateurs agrégés (B7)</string>
+    <string name="bo_right_own_profile">Modifier votre propre profil et votre mot de passe</string>
+
+    <!-- Registre des consentements (présentation par finalité) -->
+    <string name="consents_total_given">Donnés</string>
+    <string name="consents_total_withdrawn">Retirés</string>
+    <string name="consents_total_expired">Expirés</string>
+    <string name="consents_section_in_app">Recueillis dans l\'application</string>
+    <string name="consents_section_off_app">Recueillis hors application</string>
+    <string name="consents_tag_in_app">Dans l\'application</string>
+    <string name="consents_tag_off_app">Hors application (sur papier)</string>
+    <string name="consents_none_yet">Aucun consentement enregistré pour l\'instant.</string>
+    <string name="consents_none_off_app">Aucun : ce consentement se recueille hors de l\'application (entretien, test…).</string>
+
+    <!-- Identités -->
+    <string name="identity_rule_title">Accès motivé et journalisé</string>
+    <string name="identity_steps">1. Saisissez le pseudonyme (au moins 8 caractères).\n2. Choisissez le motif de la consultation.\n3. Le serveur inscrit l\'accès dans le journal, puis affiche l\'identité le temps de la consultation.</string>
+
+    <!-- Pastilles « nouveau » côté utilisatrice -->
+    <plurals name="badge_new_items">
+        <item quantity="one">%d nouveauté</item>
+        <item quantity="other">%d nouveautés</item>
+    </plurals>
+    <string name="library_new">Nouveau</string>
 </resources>

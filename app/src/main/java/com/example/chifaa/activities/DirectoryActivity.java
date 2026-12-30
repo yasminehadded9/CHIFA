@@ -18,6 +18,8 @@ import com.example.chifaa.database.DirectoryDao;
 import com.example.chifaa.models.Organisation;
 import com.example.chifaa.utils.AppConstants;
 import com.example.chifaa.utils.SessionManager;
+import com.example.chifaa.utils.NewsTracker;
+import com.example.chifaa.network.CatalogSync;
 import com.example.chifaa.utils.UiUtils;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
@@ -164,6 +166,11 @@ public class DirectoryActivity extends ChifaaActivity implements OrgAdapter.OnOr
     @Override
     protected void onResume() {
         super.onResume();
+        // Annuaire ouvert : les services présents ne sont plus « nouveaux » (pastille de l'onglet)
+        String pid = new SessionManager(this).getUserPid();
+        if (pid != null && CatalogSync.lastSync(this) > 0) {
+            new NewsTracker(this, pid).markOrganisationsSeen(new DirectoryDao(this).allIds());
+        }
         BottomNav.select(this, R.id.nav_directory);
     }
 }

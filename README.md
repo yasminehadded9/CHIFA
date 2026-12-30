@@ -9,7 +9,7 @@ Compagnon pour les femmes touchées par le cancer du sein. Projet étudiant : **
  ┌─────────────────────────────┐   HTTPS    ┌──────────────────────────┐      ┌──────────────────┐
  │ Écrans M1–M9 et B1–B7       │  (TLS 1.2+ │ API REST  Node.js/Express │ SQL  │ PostgreSQL 16    │
  │ DAO -> ApiClient (jetons)   │ ─────────► │ droits + consentement     │ ───► │ base centrale    │
- │ SQLite : copie HORS LIGNE   │  certificat│ vérifiés à CHAQUE requête │      │ 25 tables        │
+ │ SQLite : copie HORS LIGNE   │  certificat│ vérifiés à CHAQUE requête │      │ 27 tables        │
  │ (fiches, annuaire, modules) │  épinglé   │ journal d'accès automatique│      │ (21 + 4 ext.)    │
  └─────────────────────────────┘            └──────────────────────────┘      └──────────────────┘
 ```
@@ -53,7 +53,7 @@ Configuration : AGP 9.2.1 · Gradle 9.4.1 · compileSdk 36 · minSdk 26 · Java 
 ### Comptes de démonstration
 
 - **Utilisatrice** : « J'ai déjà un compte », numéro **39990001** (français), **39990005** (darija) ou **39990006** (arabe). Le code s'affiche dans le « SMS simulé » : c'est le serveur qui le génère et le vérifie (5 minutes, 3 essais).
-- **Équipe** : écran d'accueil → « Accès équipe CHIFAA ». Au tout premier lancement, l'écran **Initialisation** fait créer le compte administrateur avec un mot de passe choisi. L'administrateur crée ensuite les autres comptes (tuile **Comptes**). Le code de double authentification s'affiche aussi à l'écran (simulé).
+- **Équipe** : écran d'accueil → « Accès équipe CHIFAA ». Au tout premier lancement, l'écran **Initialisation** fait créer le compte administrateur avec un mot de passe choisi. L'administrateur crée ensuite un compte par rôle (tuile **Comptes de l'équipe**) avec un mot de passe provisoire ; chaque membre le remplace ensuite **lui-même** dans **Mon profil** (icône en haut de l'accueil). Le code de double authentification s'affiche aussi à l'écran (simulé).
 
 ### Voir la base PostgreSQL (pgAdmin, DBeaver)
 
@@ -67,8 +67,8 @@ docker compose exec api cat /run/chifaa-secrets/db_password
 
 | Tests | Où | Comment | Prérequis |
 |---|---|---|---|
-| **Tests unitaires de l'API** (54) : règles de consentement, droits des 5 rôles sur les 13 droits, jetons et sessions, OTP, B1–B7, masquage < 5, journal d'accès, HTTPS, OpenAPI | `server/test` | `docker compose --profile test run --rm test` | Docker (base de test séparée, la base de démonstration n'est pas touchée) |
-| Tests unitaires de l’appli (91) : validations, compagnon et liste de détresse, droits, jeu, jeu de données, lecture des réponses JSON de l'API | `app/src/test` | Clic droit sur le dossier `test` → **Run 'Tests in …'** | Aucun |
+| **Tests unitaires de l'API** (59) : règles de consentement, droits des 5 rôles sur les 13 droits, notifications, accueil par rôle, mot de passe en libre-service, jetons et sessions, OTP, B1–B7, masquage < 5, journal d'accès, HTTPS, OpenAPI | `server/test` | `docker compose --profile test run --rm test` | Docker (base de test séparée, la base de démonstration n'est pas touchée) |
+| Tests unitaires de l’appli (97) : validations, compagnon et liste de détresse, droits (même matrice que le serveur), pastilles « nouveau », jeu, jeu de données, lecture des réponses JSON de l'API | `app/src/test` | Clic droit sur le dossier `test` → **Run 'Tests in …'** | Aucun |
 | **Tests d'interface** (Espresso) contre le vrai serveur : parcours 1 inscription, parcours 2 bilan, parcours 3 conversation avec détresse, règles de consentement | `app/src/androidTest` | Émulateur démarré, clic droit sur `androidTest` → **Run 'Tests in …'** | Serveur lancé (`docker compose up`) |
 
 En ligne de commande : `gradlew test` puis `gradlew connectedAndroidTest`.
@@ -97,17 +97,49 @@ Le déroulé manuel des mêmes parcours, pour la soutenance, est dans `docs/CAHI
 |---|---|
 | `server/openapi.yaml` | **Documentation de l'API** (OpenAPI 3) : 86 opérations, schémas, droits par rôle, codes d'erreur. Lisible sur `https://localhost:8443/docs` |
 | `server/db/schema.sql` | Script SQL PostgreSQL complet (tables, contraintes, déclencheurs, index) |
-| `docs/DICTIONNAIRE_DE_DONNEES.md` | Les 25 tables PostgreSQL colonne par colonne : type, clés, contraintes, description ; extensions signalées |
+| `docs/DICTIONNAIRE_DE_DONNEES.md` | Les 27 tables PostgreSQL colonne par colonne : type, clés, contraintes, description ; extensions signalées |
 | `docs/DOSSIER_DE_CONCEPTION.md` | Acteurs et cas d'utilisation, MCD et MLD (Mermaid), architecture (appli, API, PostgreSQL, copie SQLite) |
 | `docs/COUCHE_DE_DONNEES.md` | Correspondance entre les DAO de l'appli et les routes de l'API |
 | `docs/CAHIER_DE_RECETTE.md` | Scénarios de test manuels avec résultats attendus |
 | `docs/schema_chifaa_sqlite.sql` | Schéma de la copie hors ligne du téléphone (4 tables) |
 | `docs/FEUILLE_DE_ROUTE.md` | Étapes du projet |
 
+## Étape 12 : chaque contenu à son propriétaire, notifications, accueils par rôle
+
+**Rôles (section 2 : « chaque rôle ne voit que les données dont il a besoin »)**
+
+| Rôle | Ce qu'il fait (et lui seul) |
+|---|---|
+| Équipe contenu | Rédige les fiches (brouillons, nouvelles versions), tient l'annuaire, gère les modules du jeu |
+| Relecteur clinique | Valide ou retire les fiches, évalue les réponses du compagnon |
+| Référent sécurité | Traite les alertes de détresse (B3) |
+| Responsable des données | Demandes (B5), journal d'accès (B6), consentements, identités (motif obligatoire), tableau de bord (B7) |
+| Administrateur (ajout du projet) | **Comptes de l'équipe**, **jeu de données fictif**, **supervision** par les indicateurs agrégés B7. Aucun contenu, aucune alerte, aucune demande, ni journal ni identités |
+
+La matrice est la même dans `server/src/lib/rights.js` (vérifiée à chaque requête) et `StaffRoles.java` (affichage) ; un test JUnit compare les deux.
+
+**Profil en libre-service** : chaque membre a un écran **Mon profil** (icône en haut de l'accueil) : son compte, la liste de ce que son rôle permet, et le changement de **son** mot de passe (mot de passe actuel exigé, autres sessions fermées : `POST /admin/me/password`). L'administrateur crée et désactive les comptes, mais ne peut plus remplacer le mot de passe d'un collègue (route supprimée).
+
+**Notifications de l'équipe** (tables d'extension `staff_notifications` et `staff_notification_reads`, aucune donnée personnelle : au plus le titre d'une fiche, une gravité ou un type de demande)
+
+| Événement | Prévient |
+|---|---|
+| Nouvelle fiche ou nouvelle version rédigée par l'équipe contenu | Relecteur clinique |
+| Fiche validée ou retirée | Équipe contenu |
+| Nouvelle alerte de détresse | Référent sécurité |
+| Alerte attribuée par un collègue | Le référent désigné |
+| Demande de suppression ou de correction | Responsable des données |
+
+S'y ajoutent des **rappels calculés** : services vérifiés il y a plus de 12 mois (ou dans le mois), fiches à revoir sous 30 jours, alertes critiques, demandes de plus de 30 jours, rôle sans aucun membre actif.
+
+**Accueil du back-office adapté au rôle** (`GET /admin/home`) : cloche avec le nombre de non lues, chiffres clés du rôle dans un bandeau défilant (touchés, ils ouvrent l'écran concerné), carte « À traiter », carte « Notifications » (« Tout marquer comme lu »), puis les modules avec une **pastille** du nombre d'éléments à traiter. Pour le responsable des données et l'administrateur, les indicateurs B7 sont **en haut de la page** (et non dans une tuile), toujours masqués sous 5 personnes. Le registre des consentements présente une carte par finalité (barre donnés / retirés / expirés, étiquette « dans l'application » ou « hors application »).
+
+**Côté utilisatrice** (calcul sur le téléphone, rien n'est envoyé au serveur) : pastille numérique sur la carte **Bibliothèque** (fiches validées arrivées depuis la dernière visite et pas encore lues, étiquette « Nouveau » dans la liste), sur l'onglet **Annuaire** (nouveaux services) et sur **Mes données** (l'équipe a répondu à une demande). Au premier lancement, le contenu déjà présent sert de point de départ : seules les vraies nouveautés sont signalées.
+
 ## Étape 11 : serveur API et base PostgreSQL
 
-- **Serveur** `server/` : Node.js 22, Express 5, pilote `pg`. Les réponses d'erreur ont toujours la même forme : `{ "error": { "code", "message", "details" } }`.
-- **Base** : 21 tables du catalogue et 4 tables d'extension signalées (`appointments`, `journal_entries`, `answer_reviews`, `auth_refresh_tokens`). Types du cahier des charges (UUID, TIMESTAMPTZ, DATE, BOOLEAN, BYTEA, NUMERIC). Identifiants `CS-#####` et `REQ-###` par séquences. Le script est rejouable sans perte.
+- **Serveur** `server/` : Node.js 22, Express 5, pilote `pg`. Les réponses d'erreur ont toujours la même forme : `{ "error": "<code>", "message": "…", "details": { … } }`.
+- **Base** : 21 tables du catalogue et 6 tables d'extension signalées (`appointments`, `journal_entries`, `answer_reviews`, `auth_refresh_tokens`, et depuis l'étape 12 `staff_notifications`, `staff_notification_reads`). Types du cahier des charges (UUID, TIMESTAMPTZ, DATE, BOOLEAN, BYTEA, NUMERIC). Identifiants `CS-#####` et `REQ-###` par séquences. Le script est rejouable sans perte.
 - **Jeu de données fictif** : le même générateur Java (`DemoDataset`, graine 20261126) est exporté en JSON (`server/tools/ExportSeed.java` → `server/db/seed/dataset.json`) et chargé par le serveur au premier démarrage. Volumes : 200 utilisatrices, 50 fiches, 30 services, 694 messages, 22 alertes.
 - **Compagnon** : l'analyse de chaque question (liste de détresse, posologie, diagnostic, recherche dans les fiches validées) est faite par le serveur, avec **la même liste de détresse** que l'appli (`CompanionKeywords`). Un message de détresse crée l'alerte de sécurité dans la même transaction que le message.
 - **Appli** : les DAO appellent l'API (`network/ApiClient`) hors du fil d'affichage (`network/Async`). Une session expirée renvoie à la connexion. Le code SMS et la double authentification restent simulés (le serveur renvoie le code, l'appli l'affiche).
@@ -206,7 +238,7 @@ Cahier des charges, section 7 : « au moins 200 utilisatrices fictives, 50 fiche
 
 ### Bonus back-office : B5 demandes, B6 journal d'accès, B7 tableau de bord
 
-Rôles : Responsable des données et Administrateur.
+Rôles : Responsable des données (B5, B6, B7) ; l'administrateur voit aussi B7 (supervision). Voir l'étape 12.
 
 **B5. Demandes des utilisatrices**
 - Côté application, « Mes données » propose maintenant **Demander une correction** (10 à 300 caractères, sans information médicale), en plus de la demande de suppression. L'export (accès) et le retrait d'un consentement restent en libre-service et sont enregistrés déjà clôturés.
@@ -227,7 +259,7 @@ Rôles : Responsable des données et Administrateur.
 
 ### Étape 9b : back-office (B3 file de sécurité, B4 gestion de l'annuaire)
 
-**B3. File de sécurité** (Référent sécurité, Administrateur)
+**B3. File de sécurité** (Référent sécurité)
 - Les alertes sont créées par le compagnon quand il détecte une détresse (étape 7).
 - Tri : les alertes à traiter d'abord, puis par gravité (Critique → Faible), puis la plus ancienne en premier.
 - Filtres : à traiter (par défaut), mes alertes, chaque statut, toutes.
@@ -236,7 +268,7 @@ Rôles : Responsable des données et Administrateur.
 - Délai de résolution : **calculé** (`resolved_at − flagged_at`), jamais stocké, comme le demande le cahier des charges. Pour une alerte en cours, l'écran affiche le temps écoulé.
 - Confidentialité : le référent voit le pseudonyme (8 premiers caractères) et le message déclencheur, jamais le nom ni le téléphone. Chaque consultation et chaque modification sont inscrites dans `access_log` (motif « Safety follow-up »).
 
-**B4. Gestion de l'annuaire** (Équipe contenu, Administrateur)
+**B4. Gestion de l'annuaire** (Équipe contenu)
 - Liste de tous les services, les plus anciennement vérifiés en tête. Un bandeau signale ceux qui ne sont plus vérifiés depuis plus de 12 mois ; le toucher filtre la liste.
 - Ajout : nom (3 à 200 caractères), type, gouvernorat, coût et au moins une langue obligatoires ; téléphone facultatif mais valide s'il est saisi ; adresse ≤ 300 caractères ; vérification obligatoire (date des 12 derniers mois, mode). Identifiant ORG-#### attribué automatiquement.
 - Modification : ne change pas la date de vérification. « Marquer vérifié » est une action à part (date + mode), car modifier un numéro ne prouve pas qu'on l'a vérifié.
@@ -251,12 +283,12 @@ Accès : écran d'accueil → **Accès équipe CHIFAA**. Le back-office a sa pro
 - Mots de passe : 10 caractères minimum, avec majuscule, minuscule et chiffre. Ils sont stockés hachés (PBKDF2-SHA256, 120 000 itérations, sel aléatoire).
 - Connexion : identifiant + mot de passe, puis un code à 6 chiffres (double authentification simulée). Le message d'erreur est le même, que l'identifiant existe ou non. Après 5 échecs, l'identifiant est bloqué 5 minutes.
 - Session : déconnexion automatique après 15 minutes d'inactivité. Chaque écran revérifie la session **et** le droit du rôle (`StaffBaseActivity`).
-- **Relecteur clinique CR-01 `clinicien.demo`** : il est créé au premier lancement, car les 21 fiches de démonstration doivent citer un relecteur (clé étrangère). Son mot de passe est aléatoire : l'administrateur lui en attribue un dans « Comptes de l'équipe → Nouveau mot de passe ».
-- Comptes (administrateur seulement) : création avec un rôle et un mot de passe provisoire, nouveau mot de passe, désactivation ou réactivation. Aucun compte n'est supprimé (déclencheur SQLite), et l'administrateur ne peut pas désactiver son propre compte.
+- **Relecteur clinique CR-01 `clinicien.demo`** : il est créé au premier lancement, car les 21 fiches de démonstration doivent citer un relecteur (clé étrangère). Son mot de passe est aléatoire et personne ne le connaît : pour la démonstration, l'administrateur crée un autre relecteur clinique (CR-02…) avec un mot de passe provisoire, que ce relecteur change ensuite dans Mon profil.
+- Comptes (administrateur seulement) : création avec un rôle et un mot de passe provisoire, désactivation ou réactivation (depuis l'étape 12, le mot de passe se change par le membre lui-même). Aucun compte n'est supprimé (déclencheur SQLite), et l'administrateur ne peut pas désactiver son propre compte.
 
 | Rôle | Fiches : voir | Rédiger | Approuver / retirer | Comptes |
 |---|---|---|---|---|
-| Administrateur | ✅ | ✅ | ✅ | ✅ |
+| Administrateur | — | — | — | ✅ |
 | Relecteur clinique | ✅ | — | ✅ | — |
 | Équipe contenu | ✅ | ✅ | — | — |
 | Référent sécurité | — (file de sécurité B3) | | | |

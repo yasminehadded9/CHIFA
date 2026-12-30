@@ -56,6 +56,15 @@ public class DirectoryDao {
         return result;
     }
 
+    /** Identifiants de tous les services de la copie locale (pour repérer les nouveaux). */
+    public java.util.Set<String> allIds() {
+        Cursor c = helper.getReadableDatabase().rawQuery("SELECT org_id FROM " + DbSchema.T_ORGANISATIONS, null);
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        while (c.moveToNext()) ids.add(c.getString(0));
+        c.close();
+        return ids;
+    }
+
     /** Nombre de services dans un gouvernorat (pour proposer d'élargir la recherche). */
     public int countAll(String serviceType) {
         return search(null, serviceType).size();

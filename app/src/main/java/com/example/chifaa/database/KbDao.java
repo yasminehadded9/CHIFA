@@ -90,6 +90,16 @@ public class KbDao {
         return items;
     }
 
+    /** Identifiants de toutes les fiches visibles (pour repérer les nouvelles arrivées). */
+    public java.util.Set<String> visibleIds() {
+        Cursor c = helper.getReadableDatabase().rawQuery("SELECT content_id FROM "
+                + DbSchema.T_KB_ITEMS + " WHERE " + VISIBLE, null);
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        while (c.moveToNext()) ids.add(c.getString(0));
+        c.close();
+        return ids;
+    }
+
     /** Une fiche visible, ou null si elle n'existe pas / n'est plus visible. */
     public KbItem getById(String contentId) {
         Cursor c = helper.getReadableDatabase().rawQuery("SELECT " + COLUMNS + " FROM "

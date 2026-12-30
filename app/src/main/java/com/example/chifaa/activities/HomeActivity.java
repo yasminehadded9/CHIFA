@@ -19,6 +19,11 @@ import com.example.chifaa.models.UserProfile;
 import com.example.chifaa.network.Async;
 import com.example.chifaa.database.AppointmentDao;
 import com.example.chifaa.database.HealthDao;
+import com.example.chifaa.database.KbDao;
+import com.example.chifaa.database.MyDataDao;
+import com.example.chifaa.network.CatalogSync;
+import com.example.chifaa.utils.NewsTracker;
+import com.example.chifaa.utils.ReadHistory;
 import com.example.chifaa.models.Appointment;
 import com.example.chifaa.models.Checkin;
 import com.example.chifaa.models.DashboardTile;
@@ -53,6 +58,8 @@ public class HomeActivity extends ChifaaActivity implements DashboardAdapter.OnT
         boolean health;
         Checkin todayCheckin;
         Appointment next;
+        int newKb;              // fiches arrivées depuis la dernière visite, pas encore lues
+        int answeredRequests;   // demandes auxquelles l'équipe a répondu
     }
 
     @Override
@@ -99,12 +106,36 @@ public class HomeActivity extends ChifaaActivity implements DashboardAdapter.OnT
                 e.todayCheckin = new HealthDao(this).getCheckinOn(DateUtils.todayUtc());   // même convention que le bilan (UTC)
                 e.next = new AppointmentDao(this).next();
             }
+            compterNouveautes(e);
             return e;
         }, e -> {
             afficherSalutation(e.profile.displayName);
             afficherAujourdhui(e);
-            afficherTuiles(e.profile.givenConsents.contains(AppConstants.CONSENT_SURVEY));
+            afficherTuiles(e.profile.givenConsents.contains(AppConstants.CONSENT_SURVEY), e);
+            BottomNav.refreshBadges(this);   // la copie hors ligne vient peut-être d'être mise à jour
         });
+    }
+
+    /**
+     * Pastilles « nouveau » (hors du fil d'affichage) : la copie hors ligne est d'abord remise
+     * à jour (rapide si rien n'a changé), puis comparée à ce que l'utilisatrice a déjà vu.
+     * Hors ligne, on compare simplement avec la dernière copie reçue.
+     */
+    private void compterNouveautes(Etat e) {
+        try {
+            CatalogSync.sync(this);
+        } catch (RuntimeException offline) {
+            // pas de réseau : on garde la copie locale
+        }
+        NewsTracker news = new NewsTracker(this, userPid);
+        if (CatalogSync.lastSync(this) > 0) {
+            e.newKb = news.newKb(new KbDao(this).visibleIds(), new ReadHistory(this, userPid).getViewed()).size();
+        }
+        try {
+            e.answeredRequests = news.answeredRequests(new MyDataDao(this).getRequests());
+        } catch (RuntimeException offline) {
+            e.answeredRequests = 0;
+        }
     }
 
     private void afficherSalutation(String name) {
@@ -128,10 +159,11 @@ public class HomeActivity extends ChifaaActivity implements DashboardAdapter.OnT
      * Grille réduite : Santé, Annuaire et Profil sont dans la barre du bas.
      * Restent : Bibliothèque, Bien-être, Jeu, Enquête (si consentement), Mes données.
      */
-    private void afficherTuiles(boolean surveyConsent) {
+    private void afficherTuiles(boolean surveyConsent, Etat e) {
         List<DashboardTile> tiles = new ArrayList<>();
+        // Pastille : nombre de nouvelles fiches validées par l'équipe, pas encore lues
         tiles.add(new DashboardTile(DashboardTile.LIBRARY, R.drawable.ic_book,
-                R.string.dash_library, R.string.dash_library_sub, R.color.brand_plum, true));
+                R.string.dash_library, R.string.dash_library_sub, R.color.brand_plum, true).setBadge(e.newKb));
         tiles.add(new DashboardTile(DashboardTile.WELLBEING, R.drawable.ic_leaf,
                 R.string.dash_wellbeing, R.string.dash_wellbeing_sub, R.color.brand_teal, true));
         tiles.add(new DashboardTile(DashboardTile.GAME, R.drawable.ic_school,
@@ -141,8 +173,9 @@ public class HomeActivity extends ChifaaActivity implements DashboardAdapter.OnT
             tiles.add(new DashboardTile(DashboardTile.SURVEY, R.drawable.ic_poll,
                     R.string.dash_survey, R.string.dash_survey_sub, R.color.brand_teal, true));
         }
+        // Pastille : l'équipe a répondu à une demande (correction, suppression)
         tiles.add(new DashboardTile(DashboardTile.MY_DATA, R.drawable.ic_lock,
-                R.string.dash_my_data, R.string.dash_my_data_sub, R.color.brand_amber, true));
+                R.string.dash_my_data, R.string.dash_my_data_sub, R.color.brand_amber, true).setBadge(e.answeredRequests));
 
         RecyclerView rv = findViewById(R.id.rvTiles);
         rv.setLayoutManager(new GridLayoutManager(this, 2));

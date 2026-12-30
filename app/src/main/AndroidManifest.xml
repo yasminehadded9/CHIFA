@@ -225,6 +225,9 @@
         <activity
             android:name=".backoffice.IdentityLookupActivity"
             android:exported="false" />
+        <activity
+            android:name=".backoffice.StaffProfileActivity"
+            android:exported="false" />
 
         <!-- Mémorise la langue choisie (français/arabe) sur Android 12 et moins -->
         <service
