@@ -22,6 +22,7 @@ import com.example.chifaa.database.HealthDao;
 import com.example.chifaa.database.KbDao;
 import com.example.chifaa.database.MyDataDao;
 import com.example.chifaa.network.CatalogSync;
+import com.example.chifaa.network.ApiException;
 import com.example.chifaa.utils.NewsTracker;
 import com.example.chifaa.utils.ReadHistory;
 import com.example.chifaa.models.Appointment;
@@ -60,6 +61,7 @@ public class HomeActivity extends ChifaaActivity implements DashboardAdapter.OnT
         Appointment next;
         int newKb;              // fiches arrivées depuis la dernière visite, pas encore lues
         int answeredRequests;   // demandes auxquelles l'équipe a répondu
+        boolean offline;        // serveur injoignable : seule la copie locale du catalogue est lue
     }
 
     @Override
@@ -100,7 +102,14 @@ public class HomeActivity extends ChifaaActivity implements DashboardAdapter.OnT
     private void charger() {
         Async.run(this, () -> {
             Etat e = new Etat();
-            e.profile = new AccountDao(this).getProfile();
+            try {
+                e.profile = new AccountDao(this).getProfile();
+            } catch (ApiException x) {
+                if (!x.isNetwork()) throw x;
+                // Hors connexion : profil et consentements inconnus, on n'affiche que ce qui marche sans serveur
+                e.offline = true;
+                e.profile = new UserProfile();
+            }
             e.health = e.profile.givenConsents.contains(AppConstants.CONSENT_HEALTH);
             if (e.health) {
                 e.todayCheckin = new HealthDao(this).getCheckinOn(DateUtils.todayUtc());   // même convention que le bilan (UTC)
@@ -164,6 +173,14 @@ public class HomeActivity extends ChifaaActivity implements DashboardAdapter.OnT
         // Pastille : nombre de nouvelles fiches validées par l'équipe, pas encore lues
         tiles.add(new DashboardTile(DashboardTile.LIBRARY, R.drawable.ic_book,
                 R.string.dash_library, R.string.dash_library_sub, R.color.brand_plum, true).setBadge(e.newKb));
+        findViewById(R.id.tvHomeOffline).setVisibility(e.offline ? View.VISIBLE : View.GONE);
+        if (e.offline) {
+            // Sans serveur : la bibliothèque (copie locale) ; l'annuaire reste dans la barre du bas
+            tiles.add(new DashboardTile(DashboardTile.DIRECTORY, R.drawable.ic_place,
+                    R.string.nav_directory, R.string.home_offline_directory_sub, R.color.brand_teal, true));
+            afficherGrille(tiles);
+            return;
+        }
         tiles.add(new DashboardTile(DashboardTile.WELLBEING, R.drawable.ic_leaf,
                 R.string.dash_wellbeing, R.string.dash_wellbeing_sub, R.color.brand_teal, true));
         tiles.add(new DashboardTile(DashboardTile.GAME, R.drawable.ic_school,
@@ -177,6 +194,10 @@ public class HomeActivity extends ChifaaActivity implements DashboardAdapter.OnT
         tiles.add(new DashboardTile(DashboardTile.MY_DATA, R.drawable.ic_lock,
                 R.string.dash_my_data, R.string.dash_my_data_sub, R.color.brand_amber, true).setBadge(e.answeredRequests));
 
+        afficherGrille(tiles);
+    }
+
+    private void afficherGrille(List<DashboardTile> tiles) {
         RecyclerView rv = findViewById(R.id.rvTiles);
         rv.setLayoutManager(new GridLayoutManager(this, 2));
         rv.setAdapter(new DashboardAdapter(tiles, this));

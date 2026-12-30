@@ -270,6 +270,9 @@ op('post', '/admin/identities/lookup', 'Responsable des données', 'Consulter un
   ok: [200, obj({ user_pid: uuid, phone: str(), display_name: str({ nullable: true }), consents: arr(ref('Consent')) })], errors: [400, 404],
   description: 'Réservé au responsable des données (pas l\'administrateur). La consultation est inscrite au journal AVANT le déchiffrement.' });
 op('get', '/admin/dataset', B, 'Volumes du jeu de données fictif', 'staff', { right: 'manageAccounts', ok: [200, { type: 'object', additionalProperties: { type: 'integer' } }] });
+op('get', '/admin/help-resources', B, "Numéros d'aide affichés dans l'appli", 'staff', { right: 'manageDirectory', ok: [200, obj({ emergency: { type: 'object', nullable: true }, listening_line: { type: 'object', nullable: true } })] });
+op('put', '/admin/help-resources', B, "Saisir les numéros d'aide (fournis par l'équipe CHIFAA)", 'staff', { right: 'manageDirectory', body: obj({ emergency: str(), listening_line: str() }), ok: [204], errors: [400],
+  description: "Chiffres, espaces et « + » au début. Vide = retiré : l'appli affiche alors une consigne sans numéro." });
 
 // ------------------------------------------------------------------ assemblage
 const ERRORS = { 400: 'Données invalides', 401: 'Non authentifiée (jeton absent, invalide, expiré ou session fermée)', 403: 'Interdit (rôle ou consentement)',

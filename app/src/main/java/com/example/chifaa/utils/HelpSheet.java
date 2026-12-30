@@ -3,6 +3,7 @@ package com.example.chifaa.utils;
 import android.app.Activity;
 import android.content.Intent;
 import android.view.View;
+import android.widget.TextView;
 
 import com.example.chifaa.R;
 import com.example.chifaa.activities.BreathingActivity;
@@ -23,6 +24,8 @@ public final class HelpSheet {
     public static void show(final Activity activity) {
         final BottomSheetDialog sheet = new BottomSheetDialog(activity);
         View content = activity.getLayoutInflater().inflate(R.layout.sheet_help, null, false);
+        ((TextView) content.findViewById(R.id.tvHelpEmergency)).setText(HelpText.emergency(activity, activity));
+        ((TextView) content.findViewById(R.id.tvHelpResource)).setText(HelpText.listening(activity, activity));
         content.findViewById(R.id.btnHelpServices).setOnClickListener(v -> {
             sheet.dismiss();
             Intent i = new Intent(activity, DirectoryActivity.class);

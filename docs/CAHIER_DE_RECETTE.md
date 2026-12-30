@@ -117,7 +117,7 @@ Créer un compte par rôle avec l'administrateur (Comptes), puis se connecter av
 | # | Vérification | OK |
 |---|---|---|
 | 8.1 | Fiches de démonstration marquées « Contenu fictif – non validé » | |
-| 8.2 | Aucun numéro d'aide inventé : les emplacements indiquent « à compléter par l'équipe CHIFAA » | |
+| 8.2 | Aucun numéro d'aide inventé : sans numéro saisi par l'équipe contenu (Gestion de l'annuaire → Numéros d'aide), la carte de détresse affiche une consigne sans numéro ; une fois saisi, le numéro s'affiche après synchronisation | |
 | 8.3 | Aucun mot de passe ni clé dans le dépôt : `git status` ne montre ni `server/secrets/`, ni `.env`, ni `*.pem` ; les secrets sont dans le volume Docker | |
 | 8.4 | Tableau de bord : un groupe de moins de 5 personnes affiche « < 5 » (chiffre masqué) | |
 

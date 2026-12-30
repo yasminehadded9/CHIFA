@@ -36,9 +36,13 @@ module.exports = function catalogRoutes() {
     const kb = await db.many(`SELECT ${KB_FIELDS} FROM kb_items WHERE ${VISIBLE} ORDER BY content_id`);
     const orgs = await organisations();
     const modules = await db.many('SELECT module_id, title, topic, active FROM game_modules ORDER BY module_id');
-    const version = crypto.createHash('sha256').update(JSON.stringify([kb, orgs, modules])).digest('hex').slice(0, 16);
+    // Numéros d'aide saisis par l'équipe CHIFAA (null tant qu'ils ne sont pas saisis)
+    const helpRows = await db.many('SELECT resource_key, phone FROM help_resources');
+    const help = { emergency: null, listening_line: null };
+    for (const h of helpRows) help[h.resource_key] = h.phone;
+    const version = crypto.createHash('sha256').update(JSON.stringify([kb, orgs, modules, help])).digest('hex').slice(0, 16);
     if (req.query.version === version) return res.status(304).end();
-    res.json({ version, synced_at: new Date().toISOString(), kb_items: kb, organisations: orgs, game_modules: modules });
+    res.json({ version, synced_at: new Date().toISOString(), kb_items: kb, organisations: orgs, game_modules: modules, help });
   });
 
   r.get('/kb', async (req, res) => {

@@ -23,6 +23,8 @@ public final class CatalogSync {
     private static final String PREFS = "chifaa_sync";
     private static final String KEY_VERSION = "catalog_version";
     private static final String KEY_SYNCED_AT = "catalog_synced_at";
+    private static final String KEY_HELP_EMERGENCY = "help_emergency";
+    private static final String KEY_HELP_LISTENING = "help_listening_line";
     private static final Object LOCK = new Object();
 
     private CatalogSync() { }
@@ -39,6 +41,10 @@ public final class CatalogSync {
                 return false;
             }
             replaceLocalCopy(DatabaseHelper.getInstance(context).getWritableDatabase(), r);
+            // Numéros d'aide saisis par l'équipe CHIFAA (absents tant qu'ils ne sont pas saisis)
+            JSONObject help = r.optJSONObject("help");
+            prefs.edit().putString(KEY_HELP_EMERGENCY, help == null ? null : Json.str(help, "emergency"))
+                    .putString(KEY_HELP_LISTENING, help == null ? null : Json.str(help, "listening_line")).apply();
             prefs.edit().putString(KEY_VERSION, r.optString("version"))
                     .putLong(KEY_SYNCED_AT, System.currentTimeMillis()).apply();
             Log.i("CHIFAA", "Copie hors ligne synchronisée : " + r.optJSONArray("kb_items").length() + " fiches, "
@@ -51,6 +57,16 @@ public final class CatalogSync {
     public static void syncInBackground(Context context) {
         final Context app = context.getApplicationContext();
         Async.background(() -> sync(app));
+    }
+
+    /** Numéro d'urgence fourni par l'équipe CHIFAA, ou null s'il n'est pas encore saisi. */
+    public static String emergencyNumber(Context context) {
+        return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_HELP_EMERGENCY, null);
+    }
+
+    /** Ligne d'écoute fournie par l'équipe CHIFAA, ou null. */
+    public static String listeningLine(Context context) {
+        return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_HELP_LISTENING, null);
     }
 
     /** Date de la dernière synchronisation réussie (0 = jamais). */

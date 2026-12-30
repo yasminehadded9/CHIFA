@@ -9,7 +9,7 @@ Compagnon pour les femmes touchées par le cancer du sein. Projet étudiant : **
  ┌─────────────────────────────┐   HTTPS    ┌──────────────────────────┐      ┌──────────────────┐
  │ Écrans M1–M9 et B1–B7       │  (TLS 1.2+ │ API REST  Node.js/Express │ SQL  │ PostgreSQL 16    │
  │ DAO -> ApiClient (jetons)   │ ─────────► │ droits + consentement     │ ───► │ base centrale    │
- │ SQLite : copie HORS LIGNE   │  certificat│ vérifiés à CHAQUE requête │      │ 27 tables        │
+ │ SQLite : copie HORS LIGNE   │  certificat│ vérifiés à CHAQUE requête │      │ 28 tables        │
  │ (fiches, annuaire, modules) │  épinglé   │ journal d'accès automatique│      │ (21 + 4 ext.)    │
  └─────────────────────────────┘            └──────────────────────────┘      └──────────────────┘
 ```
@@ -97,7 +97,7 @@ Le déroulé manuel des mêmes parcours, pour la soutenance, est dans `docs/CAHI
 |---|---|
 | `server/openapi.yaml` | **Documentation de l'API** (OpenAPI 3) : 86 opérations, schémas, droits par rôle, codes d'erreur. Lisible sur `https://localhost:8443/docs` |
 | `server/db/schema.sql` | Script SQL PostgreSQL complet (tables, contraintes, déclencheurs, index) |
-| `docs/DICTIONNAIRE_DE_DONNEES.md` | Les 27 tables PostgreSQL colonne par colonne : type, clés, contraintes, description ; extensions signalées |
+| `docs/DICTIONNAIRE_DE_DONNEES.md` | Les 28 tables PostgreSQL colonne par colonne : type, clés, contraintes, description ; extensions signalées |
 | `docs/DOSSIER_DE_CONCEPTION.md` | Acteurs et cas d'utilisation, MCD et MLD (Mermaid), architecture (appli, API, PostgreSQL, copie SQLite) |
 | `docs/COUCHE_DE_DONNEES.md` | Correspondance entre les DAO de l'appli et les routes de l'API |
 | `docs/CAHIER_DE_RECETTE.md` | Scénarios de test manuels avec résultats attendus |
@@ -149,7 +149,7 @@ S'y ajoutent des **rappels calculés** : services vérifiés il y a plus de 12 m
 ## Étape 11 : serveur API et base PostgreSQL
 
 - **Serveur** `server/` : Node.js 22, Express 5, pilote `pg`. Les réponses d'erreur ont toujours la même forme : `{ "error": "<code>", "message": "…", "details": { … } }`.
-- **Base** : 21 tables du catalogue et 6 tables d'extension signalées (`appointments`, `journal_entries`, `answer_reviews`, `auth_refresh_tokens`, et depuis l'étape 12 `staff_notifications`, `staff_notification_reads`). Types du cahier des charges (UUID, TIMESTAMPTZ, DATE, BOOLEAN, BYTEA, NUMERIC). Identifiants `CS-#####` et `REQ-###` par séquences. Le script est rejouable sans perte.
+- **Base** : 21 tables du catalogue et 7 tables d'extension signalées (`appointments`, `journal_entries`, `answer_reviews`, `auth_refresh_tokens`, et depuis l'étape 12 `staff_notifications`, `staff_notification_reads`, `help_resources`). Types du cahier des charges (UUID, TIMESTAMPTZ, DATE, BOOLEAN, BYTEA, NUMERIC). Identifiants `CS-#####` et `REQ-###` par séquences. Le script est rejouable sans perte.
 - **Jeu de données fictif** : le même générateur Java (`DemoDataset`, graine 20261126) est exporté en JSON (`server/tools/ExportSeed.java` → `server/db/seed/dataset.json`) et chargé par le serveur au premier démarrage. Volumes : 200 utilisatrices, 50 fiches, 30 services, 694 messages, 22 alertes.
 - **Compagnon** : l'analyse de chaque question (liste de détresse, posologie, diagnostic, recherche dans les fiches validées) est faite par le serveur, avec **la même liste de détresse** que l'appli (`CompanionKeywords`). Un message de détresse crée l'alerte de sécurité dans la même transaction que le message.
 - **Appli** : les DAO appellent l'API (`network/ApiClient`) hors du fil d'affichage (`network/Async`). Une session expirée renvoie à la connexion. Le code SMS et la double authentification restent simulés (le serveur renvoie le code, l'appli l'affiche).

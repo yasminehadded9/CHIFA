@@ -29,6 +29,18 @@
         app:drawableStartCompat="@drawable/ic_warning"
         tools:text="4 service(s) non vérifié(s) depuis plus de 12 mois." />
 
+    <!-- Numéros d'aide (carte de détresse, aide rapide) : fournis par l'équipe CHIFAA -->
+    <com.google.android.material.button.MaterialButton
+        style="@style/Widget.Chifaa.Button.Outlined"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/space_m"
+        android:layout_marginTop="@dimen/space_s"
+        android:layout_marginEnd="@dimen/space_m"
+        android:onClick="numerosAide"
+        android:text="@string/bo_help_button"
+        app:icon="@drawable/ic_shield" />
+
     <com.google.android.material.textfield.TextInputLayout
         style="@style/Widget.Chifaa.TextInput"
         android:layout_width="match_parent"

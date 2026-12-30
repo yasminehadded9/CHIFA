@@ -25,8 +25,7 @@ import java.util.Map;
  *  - l'état (complet ou non) ;
  *  - les 4 volumes demandés, chacun avec sa barre de progression vers l'objectif
  *    (200 utilisatrices, 50 fiches, 30 services, 500 messages) ;
- *  - ce qui est aussi généré (consentements, bilans, alertes, réponses à l'enquête) ;
- *  - trois garanties courtes (aucune personne réelle, reproductible, rien n'est remplacé).
+ *  - ce qui est aussi généré (consentements, bilans, alertes, réponses à l'enquête).
  */
 public class DemoDataActivity extends StaffBaseActivity {
 
@@ -42,7 +41,6 @@ public class DemoDataActivity extends StaffBaseActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_demo_data);
         UiUtils.setupHeader(this, 0, R.string.bo_ds_title, R.string.bo_ds_subtitle);
-        afficherGaranties();
     }
 
     @Override
@@ -122,29 +120,6 @@ public class DemoDataActivity extends StaffBaseActivity {
         ((TextView) row.findViewById(R.id.legendLabel)).setText(label);
         ((TextView) row.findViewById(R.id.legendValue)).setText(String.valueOf(value));
         row.setMinimumHeight(getResources().getDimensionPixelSize(R.dimen.touch_min));
-        parent.addView(row);
-    }
-
-    /** Trois garanties courtes, chacune avec son icône. */
-    private void afficherGaranties() {
-        LinearLayout facts = findViewById(R.id.factRows);
-        garantie(facts, R.drawable.ic_shield, R.string.bo_ds_fact_fictional);
-        garantie(facts, R.drawable.ic_history, R.string.bo_ds_fact_seed);
-        garantie(facts, R.drawable.ic_lock, R.string.bo_ds_fact_kept);
-    }
-
-    private void garantie(LinearLayout parent, int iconRes, int text) {
-        View row = getLayoutInflater().inflate(R.layout.item_home_row, parent, false);
-        int color = ContextCompat.getColor(this, R.color.brand_plum);
-        ImageView iv = row.findViewById(R.id.rowIcon);
-        iv.setImageResource(iconRes);
-        iv.setImageTintList(ColorStateList.valueOf(color));
-        row.findViewById(R.id.rowIconBg).setBackgroundTintList(ColorStateList.valueOf(ColorUtils.setAlphaComponent(color, 30)));
-        ((TextView) row.findViewById(R.id.rowTitle)).setText(text);
-        row.findViewById(R.id.rowMeta).setVisibility(View.GONE);
-        row.setBackground(null);
-        View chevron = ((LinearLayout) row).getChildAt(((LinearLayout) row).getChildCount() - 1);
-        chevron.setVisibility(View.GONE);
         parent.addView(row);
     }
 

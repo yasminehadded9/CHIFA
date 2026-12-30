@@ -304,8 +304,8 @@
     <string name="chat_diagnosis">لا يمكنني وضع تشخيص. وحده الطبيب، بعد الفحص، يمكنه الإجابة عن هذا السؤال. إذا كان هناك ما يقلقك، خذي موعدًا مع طبيبك أو فريقك العلاجي.</string>
     <string name="chat_distress_title">لستِ وحدك</string>
     <string name="chat_distress_text">ما تمرّين به صعب، ومن حقك أن تحصلي على المساعدة الآن. تحدّثي في أقرب وقت مع شخص تثقين به أو مع فريقك العلاجي. تم إعلام عضو من فريق شفاء.</string>
-    <string name="chat_distress_resource">خط الإصغاء: رقم يحدّده فريق شفاء</string>
-    <string name="chat_distress_emergency">في حالة خطر فوري: رقم الطوارئ يحدّده فريق شفاء</string>
+    <string name="chat_distress_resource">خط الإصغاء: اطّلعي على خدمات الدعم النفسي أدناه.</string>
+    <string name="chat_distress_emergency">في حالة خطر فوري: اتصلي بالإسعاف أو توجّهي إلى أقرب قسم استعجالي.</string>
     <string name="chat_distress_services">خدمات الدعم النفسي</string>
     <string name="chat_rate_question">هل تساعدك هذه الإجابة؟</string>
     <string name="chat_rate_thanks_fmt">شكرًا على رأيك (%1$d/5).</string>
@@ -1061,7 +1061,7 @@
     <string name="bo_chip_resolved_7d_fmt">محلولة: %d</string>
     <string name="bo_chip_avg_hours_fmt">متوسط المدة: %s سا</string>
     <string name="bo_chip_answers_ok_fmt">إجابات مناسبة: %d %%</string>
-    <string name="bo_chip_kb_to_review_fmt">للمراجعة: %d</string>
+    <string name="bo_chip_kb_to_review_fmt">بطاقات تنتظر المراجعة: %d</string>
     <string name="bo_chip_directory_fresh_fmt">الدليل محدَّث: %d %%</string>
     <string name="bo_chip_kb_drafts_fmt">مسودات: %d</string>
     <string name="bo_chip_requests_open_fmt">قيد الانتظار: %d</string>
@@ -1159,9 +1159,6 @@
     <string name="bo_ds_surveys">إجابات الاستبيان</string>
     <string name="bo_ds_target_fmt">الهدف: %d</string>
     <string name="bo_ds_target_ok_fmt">تحقق الهدف: %d</string>
-    <string name="bo_ds_fact_fictional">لا أي شخص حقيقي: أرقام الاختبار من 39990001 إلى 39990200.</string>
-    <string name="bo_ds_fact_seed">قابلة لإعادة الإنتاج: البذرة نفسها تعطي دائمًا البيانات نفسها.</string>
-    <string name="bo_ds_fact_kept">لا يُستبدل شيء: حساباتك وبطاقاتك وخدماتك محفوظة.</string>
     <string name="bo_stats_of_registered_fmt">من %s مسجَّلة</string>
     <string name="bo_stats_all_time">منذ الإطلاق</string>
     <string name="bo_stats_topics_sub">أسئلة طُرحت على الرفيقة، حسب الموضوع</string>
@@ -1174,4 +1171,20 @@
     <string name="bo_notifs_empty_clinical">لا بطاقة للمراجعة. ستُعلَم هنا فور إيداع فريق المحتوى لبطاقة.</string>
     <string name="bo_notifs_empty_content">لا جديد. ستُعلَم هنا عند المصادقة على بطاقة أو سحبها.</string>
     <string name="bo_notifs_empty_data">لا طلب جديد. ستُعلَم هنا فور إرسال مستخدمة لطلب.</string>
+    <string name="game_admin_before">متوسط النتيجة قبل الوحدة</string>
+    <string name="game_admin_after">متوسط النتيجة بعد الوحدة</string>
+    <string name="game_admin_score_fmt">%d / 100</string>
+    <string name="game_admin_gain_fmt">‎+%d نقطة بعد الوحدة</string>
+    <string name="game_admin_loss_fmt">‎−%d نقطة بعد الوحدة</string>
+    <string name="chat_distress_resource_fmt">خط الإصغاء: %s</string>
+    <string name="chat_distress_emergency_fmt">في حالة خطر فوري: اتصلي بالرقم %s</string>
+    <string name="bo_help_title">أرقام المساعدة</string>
+    <string name="bo_help_button">أرقام المساعدة المعروضة في التطبيق</string>
+    <string name="bo_help_explain">تظهر هذه الأرقام في بطاقة الضيق لدى الرفيقة وفي المساعدة السريعة. أدخل فقط أرقامًا يقدّمها فريق شفاء. اترك الحقل فارغًا لعرض توجيه دون رقم.</string>
+    <string name="bo_help_emergency">رقم الطوارئ</string>
+    <string name="bo_help_listening">خط الإصغاء</string>
+    <string name="bo_help_invalid">أرقام ومسافات فقط (يُقبل « + » في البداية).</string>
+    <string name="bo_help_saved">تم حفظ الأرقام: تظهر في التطبيق.</string>
+    <string name="home_offline">دون اتصال: تبقى المكتبة والدليل متاحين. تعود بقية الوحدات مع الشبكة.</string>
+    <string name="home_offline_directory_sub">خدمات الصحة، دون شبكة</string>
 </resources>

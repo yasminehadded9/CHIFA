@@ -387,6 +387,23 @@
                 android:text="@string/dash_section_spaces"
                 android:textAppearance="@style/TextAppearance.Chifaa.Title" />
 
+            <!-- Hors connexion : seuls les modules lus dans la copie locale restent proposés -->
+            <TextView
+                android:id="@+id/tvHomeOffline"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="6dp"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_info_box"
+                android:drawableStart="@drawable/ic_cloud_off"
+                android:drawablePadding="8dp"
+                android:drawableTint="@color/text_secondary"
+                android:gravity="center_vertical"
+                android:padding="12dp"
+                android:text="@string/home_offline"
+                android:textAppearance="@style/TextAppearance.Chifaa.Body"
+                android:visibility="gone" />
+
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvTiles"
                 android:layout_width="match_parent"

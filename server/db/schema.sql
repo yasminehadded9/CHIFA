@@ -347,6 +347,16 @@ CREATE TABLE IF NOT EXISTS staff_notifications (
     CONSTRAINT staff_notifications_target CHECK (target_role IS NOT NULL OR target_staff IS NOT NULL)
 );
 
+-- EXTENSION : numéros d'aide affichés dans l'appli (carte de détresse, aide rapide).
+-- Ils sont FOURNIS PAR L'ÉQUIPE CHIFAA (équipe contenu, dans le back-office) : les
+-- développeurs n'en inventent aucun. Sans numéro saisi, l'appli affiche une consigne sans numéro.
+CREATE TABLE IF NOT EXISTS help_resources (
+    resource_key VARCHAR(20)  PRIMARY KEY CHECK (resource_key IN ('emergency', 'listening_line')),
+    phone        VARCHAR(20)  NOT NULL CHECK (phone ~ '^[0-9+][0-9 ]{1,19}$'),
+    updated_by   VARCHAR(10)  NOT NULL REFERENCES staff(staff_id) ON DELETE RESTRICT,
+    updated_at   TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
 -- EXTENSION : lecture des notifications (une ligne par membre qui l'a lue)
 CREATE TABLE IF NOT EXISTS staff_notification_reads (
     notification_id UUID         NOT NULL REFERENCES staff_notifications(notification_id) ON DELETE CASCADE,

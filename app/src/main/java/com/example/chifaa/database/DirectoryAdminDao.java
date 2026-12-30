@@ -66,6 +66,19 @@ public class DirectoryAdminDao {
         resync();
     }
 
+    /** Numéros d'aide actuels : [urgence, ligne d'écoute] (null = pas encore saisi). */
+    public String[] helpResources() {
+        org.json.JSONObject r = api.getObject("/admin/help-resources", ApiClient.Auth.STAFF);
+        org.json.JSONObject e = r.optJSONObject("emergency"), l = r.optJSONObject("listening_line");
+        return new String[]{e == null ? null : Json.str(e, "phone"), l == null ? null : Json.str(l, "phone")};
+    }
+
+    /** Enregistre les numéros fournis par l'équipe CHIFAA (vide = retiré). @throws ApiException invalid_phone */
+    public void saveHelpResources(String emergency, String listeningLine) {
+        api.put("/admin/help-resources", Json.obj("emergency", emergency, "listening_line", listeningLine), ApiClient.Auth.STAFF);
+        resync();   // la copie hors ligne (et donc la carte de détresse) suit
+    }
+
     private void resync() {
         try {
             CatalogSync.sync(context);

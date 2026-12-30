@@ -339,8 +339,8 @@
     <string name="chat_diagnosis">Je ne peux pas poser de diagnostic. Seul un médecin, après examen, peut répondre à cette question. Si quelque chose vous inquiète, prenez rendez-vous avec votre médecin ou votre équipe soignante.</string>
     <string name="chat_distress_title">Vous n\'êtes pas seule</string>
     <string name="chat_distress_text">Ce que vous traversez est difficile, et vous avez le droit d\'être aidée maintenant. Parlez-en dès que possible à une personne de confiance ou à votre équipe soignante. Un membre de l\'équipe CHIFAA est prévenu.</string>
-    <string name="chat_distress_resource">Ligne d\'écoute : numéro à compléter par l\'équipe CHIFAA</string>
-    <string name="chat_distress_emergency">En cas de danger immédiat : numéro d\'urgence à compléter par l\'équipe CHIFAA</string>
+    <string name="chat_distress_resource">Ligne d\'écoute : voyez les services de soutien psychologique ci-dessous.</string>
+    <string name="chat_distress_emergency">En cas de danger immédiat : appelez les secours ou rendez-vous aux urgences les plus proches.</string>
     <string name="chat_distress_services">Services de soutien psychologique</string>
     <string name="chat_rate_question">Cette réponse vous aide-t-elle ?</string>
     <string name="chat_rate_thanks_fmt">Merci pour votre avis (%1$d/5).</string>
@@ -1088,7 +1088,7 @@
     <string name="bo_chip_resolved_7d_fmt">Résolues : %d</string>
     <string name="bo_chip_avg_hours_fmt">Délai moyen : %s h</string>
     <string name="bo_chip_answers_ok_fmt">Réponses justes : %d %%</string>
-    <string name="bo_chip_kb_to_review_fmt">À relire : %d</string>
+    <string name="bo_chip_kb_to_review_fmt">Fiches en attente de relecture : %d</string>
     <string name="bo_chip_directory_fresh_fmt">Annuaire à jour : %d %%</string>
     <string name="bo_chip_kb_drafts_fmt">Brouillons : %d</string>
     <string name="bo_chip_requests_open_fmt">En attente : %d</string>
@@ -1150,9 +1150,6 @@
     <string name="bo_ds_surveys">Réponses à l\'enquête</string>
     <string name="bo_ds_target_fmt">Objectif : %d</string>
     <string name="bo_ds_target_ok_fmt">Objectif atteint : %d</string>
-    <string name="bo_ds_fact_fictional">Aucune personne réelle : téléphones de test 39990001 à 39990200.</string>
-    <string name="bo_ds_fact_seed">Reproductible : la même graine donne toujours les mêmes données.</string>
-    <string name="bo_ds_fact_kept">Rien n\'est remplacé : vos comptes, fiches et services sont conservés.</string>
     <string name="bo_stats_of_registered_fmt">sur %s inscrites</string>
     <string name="bo_stats_all_time">depuis le lancement</string>
     <string name="bo_stats_topics_sub">Questions posées au compagnon, par sujet</string>
@@ -1165,4 +1162,20 @@
     <string name="bo_notifs_empty_clinical">Aucune fiche à relire. Vous serez prévenu(e) ici dès que l\'équipe contenu en dépose une.</string>
     <string name="bo_notifs_empty_content">Rien de neuf. Vous serez prévenu(e) ici quand une fiche est validée ou retirée.</string>
     <string name="bo_notifs_empty_data">Aucune nouvelle demande. Vous serez prévenu(e) ici dès qu\'une utilisatrice en envoie une.</string>
+    <string name="game_admin_before">Score moyen avant le module</string>
+    <string name="game_admin_after">Score moyen après le module</string>
+    <string name="game_admin_score_fmt">%d / 100</string>
+    <string name="game_admin_gain_fmt">+%d points après le module</string>
+    <string name="game_admin_loss_fmt">−%d points après le module</string>
+    <string name="chat_distress_resource_fmt">Ligne d\'écoute : %s</string>
+    <string name="chat_distress_emergency_fmt">En cas de danger immédiat : appelez le %s</string>
+    <string name="bo_help_title">Numéros d\'aide</string>
+    <string name="bo_help_button">Numéros d\'aide affichés dans l\'appli</string>
+    <string name="bo_help_explain">Ces numéros apparaissent dans la carte de détresse du compagnon et dans l\'aide rapide. Saisissez seulement des numéros fournis par l\'équipe CHIFAA. Laissez vide pour afficher une consigne sans numéro.</string>
+    <string name="bo_help_emergency">Numéro d\'urgence</string>
+    <string name="bo_help_listening">Ligne d\'écoute</string>
+    <string name="bo_help_invalid">Chiffres et espaces seulement (un « + » au début est accepté).</string>
+    <string name="bo_help_saved">Numéros enregistrés : ils s\'affichent dans l\'appli.</string>
+    <string name="home_offline">Hors connexion : la bibliothèque et l\'annuaire restent consultables. Le reste reviendra avec le réseau.</string>
+    <string name="home_offline_directory_sub">Services de santé, sans réseau</string>
 </resources>

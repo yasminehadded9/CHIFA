@@ -57,6 +57,7 @@ public class GameAdminActivity extends StaffBaseActivity {
             ((TextView) card.findViewById(R.id.tvId)).setText(m.moduleId + " · " + m.topic);
             ((TextView) card.findViewById(R.id.tvTitle)).setText(m.title);
             ((TextView) card.findViewById(R.id.tvStats)).setText(stats(m));
+            schemaScores(card, m);
             MaterialSwitch sw = card.findViewById(R.id.swActive);
             sw.setChecked(m.active);
             sw.setContentDescription(getString(R.string.game_admin_active));
@@ -78,11 +79,47 @@ public class GameAdminActivity extends StaffBaseActivity {
         if (!m.statsShown || m.players < DashboardRules.MIN_GROUP) {
             return state + "\n" + getString(R.string.game_admin_small_fmt, DashboardRules.MIN_GROUP);
         }
-        String line = getString(R.string.game_admin_players_fmt, m.players, m.completed);
-        if (m.avgPre != null && m.avgPost != null) {
-            line += "\n" + getString(R.string.game_admin_scores_fmt,
-                    String.format(Locale.ROOT, "%.0f", m.avgPre), String.format(Locale.ROOT, "%.0f", m.avgPost));
-        }
-        return state + "\n" + line;
+        return state + " · " + getString(R.string.game_admin_players_fmt, m.players, m.completed);
+    }
+
+    /**
+     * Schéma des scores moyens (sur 100) : une barre « avant », une barre « après », et le
+     * gain en points. Masqué sous 5 joueuses, comme les chiffres.
+     */
+    private void schemaScores(View card, BackofficeDataDao.ModuleStats m) {
+        LinearLayout chart = card.findViewById(R.id.scoreChart);
+        TextView gain = card.findViewById(R.id.tvGain);
+        chart.removeAllViews();
+        boolean shown = m.statsShown && m.players >= DashboardRules.MIN_GROUP && m.avgPre != null && m.avgPost != null;
+        chart.setVisibility(shown ? View.VISIBLE : View.GONE);
+        gain.setVisibility(shown ? View.VISIBLE : View.GONE);
+        if (!shown) return;
+        barre(chart, getString(R.string.game_admin_before), m.avgPre, R.color.brand_plum_light);
+        barre(chart, getString(R.string.game_admin_after), m.avgPost, R.color.brand_raspberry);
+        long delta = Math.round(m.avgPost - m.avgPre);
+        gain.setText(delta >= 0 ? getString(R.string.game_admin_gain_fmt, delta)
+                : getString(R.string.game_admin_loss_fmt, -delta));
+        int color = androidx.core.content.ContextCompat.getColor(this, delta >= 0 ? R.color.state_success : R.color.state_warning);
+        gain.setTextColor(color);
+    }
+
+    private void barre(LinearLayout parent, String label, double score, int colorRes) {
+        View row = getLayoutInflater().inflate(R.layout.item_bar_row, parent, false);
+        int value = (int) Math.round(Math.max(0, Math.min(100, score)));
+        ((TextView) row.findViewById(R.id.barLabel)).setText(label);
+        ((TextView) row.findViewById(R.id.barValue)).setText(getString(R.string.game_admin_score_fmt, value));
+        View fill = row.findViewById(R.id.barFill);
+        fill.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                androidx.core.content.ContextCompat.getColor(this, colorRes)));
+        poids(fill, value);
+        poids(row.findViewById(R.id.barRest), 100 - value);
+        row.setContentDescription(label + " : " + value + " / 100");
+        parent.addView(row);
+    }
+
+    private static void poids(View v, int w) {
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) v.getLayoutParams();
+        lp.weight = w;
+        v.setLayoutParams(lp);
     }
 }

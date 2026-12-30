@@ -186,7 +186,7 @@ flowchart LR
     end
     subgraph Serveur Docker
         API[API REST Node.js / Express<br/>jetons JWT 15 min, rôles relus en base,<br/>consentement, journal d'accès,<br/>compagnon, masquage < 5]
-        PG[(PostgreSQL 16<br/>27 tables, CHECK, FK,<br/>5 déclencheurs, 19 index)]
+        PG[(PostgreSQL 16<br/>28 tables, CHECK, FK,<br/>5 déclencheurs, 19 index)]
         API --> PG
     end
     NET -- "HTTPS (TLS 1.2+)" --> API

@@ -139,3 +139,33 @@ test('accueil : une statistique propre à chaque rôle, sur les 7 derniers jours
   const ad = await staffLogin(api.base, 'Admin');
   assert.ok((await home(ad)).chart.value >= 1);
 });
+
+test('annuaire : la pastille de la tuile baisse dès qu\'un service est revérifié', async () => {
+  const ct = await staffLogin(api.base, 'Content team');
+  const before = (await home(ct)).badges.directory;
+  const outdated = (await call(api.base, 'GET', '/admin/organisations?outdated=true', { token: ct.access })).body;
+  assert.ok(outdated.length >= 1, 'le jeu de données contient des services à revérifier');
+  assert.equal(before, outdated.length, 'même nombre que la liste « à revérifier »');
+  const today = new Date().toISOString().slice(0, 10);
+  const r = await call(api.base, 'POST', `/admin/organisations/${outdated[0].org_id}/verify`,
+    { token: ct.access, body: { verified_date: today, verification_method: 'Phone call' } });
+  assert.equal(r.status, 204);
+  const after = (await home(ct)).badges.directory;
+  assert.equal(after, before - 1);
+});
+
+test('numéros d\'aide : saisis par l\'équipe contenu seulement, publiés dans le catalogue', async () => {
+  const ct = await staffLogin(api.base, 'Content team');
+  const sr = await staffLogin(api.base, 'Safety reviewer');
+  assert.equal((await call(api.base, 'PUT', '/admin/help-resources', { token: sr.access, body: { emergency: '190' } })).status, 403);
+  const bad = await call(api.base, 'PUT', '/admin/help-resources', { token: ct.access, body: { emergency: 'appelez-moi' } });
+  assert.equal(bad.body.error, 'invalid_phone');
+  assert.equal((await call(api.base, 'PUT', '/admin/help-resources',
+    { token: ct.access, body: { emergency: '000', listening_line: '00 000 000' } })).status, 204);
+  let cat = (await call(api.base, 'GET', '/catalog/sync')).body;
+  assert.deepEqual(cat.help, { emergency: '000', listening_line: '00 000 000' });
+  // Vide = retiré : l'appli affiche une consigne sans numéro
+  await call(api.base, 'PUT', '/admin/help-resources', { token: ct.access, body: { emergency: '', listening_line: '' } });
+  cat = (await call(api.base, 'GET', '/catalog/sync')).body;
+  assert.deepEqual(cat.help, { emergency: null, listening_line: null });
+});

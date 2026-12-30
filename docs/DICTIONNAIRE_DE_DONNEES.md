@@ -6,7 +6,7 @@ Le téléphone garde en plus une **copie hors ligne** SQLite (4 tables : `kb_ite
 
 ## Lecture
 
-- **27 tables** : les **21 tables du catalogue** (16 principales et 5 d'association, section 5.1 du cahier des charges), plus **6 tables d'extension** signalées « Extension » : rendez-vous, journal de bien-être, évaluation des réponses, jetons de renouvellement (sessions), notifications de l'équipe et leur lecture.
+- **28 tables** : les **21 tables du catalogue** (16 principales et 5 d'association, section 5.1 du cahier des charges), plus **7 tables d'extension** signalées « Extension » : rendez-vous, journal de bien-être, évaluation des réponses, jetons de renouvellement (sessions), notifications de l'équipe et leur lecture, numéros d'aide.
 - **Noms de colonnes** : ce sont ceux du catalogue. Seuls les écarts suivants sont voulus :
 
 | Catalogue | Base CHIFAA | Raison |
@@ -67,7 +67,7 @@ Contraintes de table : `CHECK (last_active_date >= registration_date)`
 | | |
 |---|---|
 | Origine | Catalogue (colonnes adaptées) |
-| Sensibilité | **Très élevée** : seul endroit du téléphone et du prénom (chiffrés) (chiffrés) |
+| Sensibilité | **Très élevée** : seul endroit du téléphone et du prénom (chiffrés) (chiffrés) (chiffrés) |
 | Suppression | CASCADE avec users. Lecture réservée au responsable des données, motif obligatoire, journalisée. |
 
 | Colonne | Type | Clé | Obligatoire | Règles (CHECK, défaut) | Description |
@@ -535,6 +535,21 @@ Contraintes de table : `CHECK ((target_role IS NOT NULL) OR (target_staff IS NOT
 | `notification_id` | UUID | FK → staff_notifications.notification_id (CASCADE), PK (notification_id, staff_id) | oui |  | Notification lue |
 | `staff_id` | VARCHAR(10) | FK → staff.staff_id (RESTRICT), PK (notification_id, staff_id) | oui |  | Membre qui l'a lue |
 | `read_at` | TIMESTAMPTZ |  | oui | défaut now() | Lue le (UTC) |
+
+### `help_resources` — Numéros d'aide
+
+| | |
+|---|---|
+| Origine | **Extension** : numéros affichés dans la carte de détresse et l'aide rapide, fournis par l'équipe CHIFAA (saisis par l'équipe contenu) |
+| Sensibilité | Faible : numéros publics de services |
+| Suppression | Ligne supprimée = consigne sans numéro dans l'appli |
+
+| Colonne | Type | Clé | Obligatoire | Règles (CHECK, défaut) | Description |
+|---|---|---|---|---|---|
+| `resource_key` | VARCHAR(20) | PK | oui | resource_key IN ('emergency', 'listening_line') | Numéro concerné : emergency (urgence) ou listening_line (ligne d'écoute) |
+| `phone` | VARCHAR(20) |  | oui | phone ~ '^[0-9+][0-9 ]{1,19}$' | Numéro (chiffres, espaces, « + » au début) |
+| `updated_by` | VARCHAR(10) | FK → staff.staff_id (RESTRICT) | oui |  | Membre de l'équipe qui l'a saisi |
+| `updated_at` | TIMESTAMPTZ |  | oui | défaut now() | Saisi le (UTC) |
 
 ## Index
 

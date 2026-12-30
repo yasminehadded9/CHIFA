@@ -112,13 +112,6 @@
                 android:paddingEnd="16dp"
                 android:paddingBottom="4dp" />
 
-            <!-- Garanties, en 3 lignes courtes -->
-            <LinearLayout
-                android:id="@+id/factRows"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/space_l"
-                android:orientation="vertical" />
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

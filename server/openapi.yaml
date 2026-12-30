@@ -3838,6 +3838,82 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /admin/help-resources:
+    get:
+      tags:
+        - Back-office
+      summary: Numéros d'aide affichés dans l'appli
+      description: "Droit « manageDirectory » : Content team."
+      security:
+        - staffBearer: []
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  emergency:
+                    type: object
+                    nullable: true
+                  listening_line:
+                    type: object
+                    nullable: true
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    put:
+      tags:
+        - Back-office
+      summary: Saisir les numéros d'aide (fournis par l'équipe CHIFAA)
+      description: |-
+        Chiffres, espaces et « + » au début. Vide = retiré : l'appli affiche alors une consigne sans numéro.
+
+        Droit « manageDirectory » : Content team.
+      security:
+        - staffBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                emergency:
+                  type: string
+                listening_line:
+                  type: string
+      responses:
+        "204":
+          description: Succès
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
 components:
   securitySchemes:
     userBearer:

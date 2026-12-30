@@ -137,7 +137,7 @@ module.exports = function adminRoutes() {
       add('org_outdated', outdated, outdated > 0 ? 'alert' : 'ok');
       add('org_due_soon', soon, soon > 0 ? 'warn' : 'ok');
       add('game_inactive', modulesOff, modulesOff > 0 ? 'warn' : 'ok');
-      badges.directory = outdated + soon;
+      badges.directory = outdated;   // même nombre que « à revérifier » dans la gestion de l'annuaire
       if (outdated > 0) reminders.push({ kind: 'org_outdated', count: outdated });
       if (soon > 0) reminders.push({ kind: 'org_due_soon', count: soon });
     }
@@ -703,6 +703,43 @@ module.exports = function adminRoutes() {
       if (!out.rowCount) throw notFound('org_not_found');
       await writeLanguages(client, req.params.id, f.languages);
       await audit.log(req.staff.id, 'organisations', req.params.id, 'Edit', 'Maintenance', client);
+    });
+    res.status(204).end();
+  });
+
+  /** GET /admin/help-resources : numéros d'aide affichés dans l'appli (équipe contenu). */
+  r.get('/help-resources', only('manageDirectory'), async (req, res) => {
+    const rows = await db.many('SELECT resource_key, phone, updated_by, updated_at FROM help_resources');
+    const out = { emergency: null, listening_line: null };
+    for (const h of rows) out[h.resource_key] = { phone: h.phone, updated_by: h.updated_by, updated_at: h.updated_at };
+    res.json(out);
+  });
+
+  /**
+   * PUT /admin/help-resources { emergency, listening_line }
+   * Numéros fournis par l'équipe CHIFAA (chiffres, espaces, « + » au début). Vide = retiré :
+   * l'appli affiche alors une consigne sans numéro.
+   */
+  r.put('/help-resources', only('manageDirectory'), async (req, res) => {
+    const clean = (x, field) => {
+      if (x === undefined || x === null || String(x).trim() === '') return null;
+      const p = String(x).trim().replace(/\s+/g, ' ');
+      if (!/^[0-9+][0-9 ]{1,19}$/.test(p)) throw bad('invalid_phone', 'Numéro invalide', { field });
+      return p;
+    };
+    const values = { emergency: clean(req.body.emergency, 'emergency'), listening_line: clean(req.body.listening_line, 'listening_line') };
+    await db.tx(async (client) => {
+      for (const [key, phone] of Object.entries(values)) {
+        if (phone === null) {
+          await client.query('DELETE FROM help_resources WHERE resource_key = $1', [key]);
+        } else {
+          await client.query(
+            `INSERT INTO help_resources (resource_key, phone, updated_by) VALUES ($1, $2, $3)
+             ON CONFLICT (resource_key) DO UPDATE SET phone = EXCLUDED.phone, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+            [key, phone, req.staff.id]);
+        }
+      }
+      await audit.log(req.staff.id, 'help_resources', 'all', 'Edit', 'Maintenance', client);
     });
     res.status(204).end();
   });

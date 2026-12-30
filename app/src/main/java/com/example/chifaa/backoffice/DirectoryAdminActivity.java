@@ -6,6 +6,7 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -73,6 +74,39 @@ public class DirectoryAdminActivity extends StaffBaseActivity {
     protected void onResume() {
         super.onResume();
         if (staffSession.isValid()) rafraichir();
+    }
+
+    /** android:onClick « Numéros d'aide » : numéros fournis par l'équipe CHIFAA, jamais inventés. */
+    public void numerosAide(View v) {
+        if (!sessionOk()) return;
+        Async.run(this, dao::helpResources, current -> {
+            View form = getLayoutInflater().inflate(R.layout.dialog_help_numbers, null);
+            final com.google.android.material.textfield.TextInputLayout tilE = form.findViewById(R.id.tilEmergency);
+            final com.google.android.material.textfield.TextInputLayout tilL = form.findViewById(R.id.tilListening);
+            final android.widget.EditText etE = form.findViewById(R.id.etEmergency);
+            final android.widget.EditText etL = form.findViewById(R.id.etListening);
+            etE.setText(current[0]);
+            etL.setText(current[1]);
+            final androidx.appcompat.app.AlertDialog dialog = new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.bo_help_title)
+                    .setView(form)
+                    .setNegativeButton(R.string.cancel, null)
+                    .setPositiveButton(R.string.bo_save, null)
+                    .create();
+            dialog.setOnShowListener(d -> dialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(b -> {
+                final String e = etE.getText() == null ? "" : etE.getText().toString().trim();
+                final String l = etL.getText() == null ? "" : etL.getText().toString().trim();
+                boolean ok = true;
+                if (!e.isEmpty() && !e.matches("^[0-9+][0-9 ]{1,19}$")) { tilE.setError(getString(R.string.bo_help_invalid)); ok = false; }
+                if (!l.isEmpty() && !l.matches("^[0-9+][0-9 ]{1,19}$")) { tilL.setError(getString(R.string.bo_help_invalid)); ok = false; }
+                if (!ok) return;
+                Async.exec(this, () -> dao.saveHelpResources(e, l), () -> {
+                    Toast.makeText(this, R.string.bo_help_saved, Toast.LENGTH_SHORT).show();
+                    dialog.dismiss();
+                });
+            }));
+            dialog.show();
+        });
     }
 
     private Chip puce(String text) {

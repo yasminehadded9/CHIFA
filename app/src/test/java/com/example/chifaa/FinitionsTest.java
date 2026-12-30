@@ -36,11 +36,11 @@ public class FinitionsTest {
 
     @Test
     public void baseCentraleEtCopieLocale() throws Exception {
-        // PostgreSQL : 21 tables du catalogue + 6 extensions (dont les notifications de l'équipe)
+        // PostgreSQL : 21 tables du catalogue + 7 extensions (notifications de l'équipe, numéros d'aide…)
         String sql = schemaServeur();
         int n = 0;
         for (int i = sql.indexOf("CREATE TABLE IF NOT EXISTS"); i >= 0; i = sql.indexOf("CREATE TABLE IF NOT EXISTS", i + 1)) n++;
-        assertEquals(27, n);
+        assertEquals(28, n);
         // Téléphone (SQLite) : seulement la copie hors ligne, aucune donnée personnelle
         assertEquals(4, DbSchema.CREATE_TABLES.length);
         for (String create : DbSchema.CREATE_TABLES) {

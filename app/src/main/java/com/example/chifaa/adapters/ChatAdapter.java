@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.chifaa.R;
+import com.example.chifaa.utils.HelpText;
 import com.example.chifaa.models.ChatMessage;
 import com.example.chifaa.utils.LabelUtils;
 import com.example.chifaa.utils.LocalizedText;
@@ -83,8 +84,9 @@ public class ChatAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             Context lc = LocalizedText.forLanguage(h.itemView.getContext(), m.language);
             h.tvTitle.setText(lc.getString(R.string.chat_distress_title));
             h.tvText.setText(lc.getString(R.string.chat_distress_text));
-            h.tvResource.setText(lc.getString(R.string.chat_distress_resource));
-            h.tvEmergency.setText(lc.getString(R.string.chat_distress_emergency));
+            // Numéros fournis par l'équipe CHIFAA ; sans numéro, une consigne sans numéro
+            h.tvResource.setText(HelpText.listening(lc, h.itemView.getContext()));
+            h.tvEmergency.setText(HelpText.emergency(lc, h.itemView.getContext()));
             h.btnSupport.setText(lc.getString(R.string.chat_distress_services));
             h.btnSupport.setOnClickListener(new View.OnClickListener() {
                 @Override
