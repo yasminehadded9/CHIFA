@@ -1,0 +1,81 @@
+# CHIFAA : base PostgreSQL + API HTTPS, en une commande :   docker compose up --build
+#
+#  1. « init »  crée les secrets au premier lancement (mot de passe de la base, clés de chiffrement,
+#               clé des jetons, certificat HTTPS) dans un volume Docker : AUCUN secret dans le dépôt.
+#               Il copie le certificat PUBLIC dans l'application Android (app/src/main/assets).
+#  2. « db »    PostgreSQL 16 (données dans le volume chifaa_pgdata).
+#  3. « api »   crée le schéma, charge le jeu de données fictif (une seule fois) et écoute en HTTPS.
+#
+# L'API n'écoute que sur ce PC (127.0.0.1:8443) ; l'émulateur Android l'atteint par https://10.0.2.2:8443.
+name: chifaa
+
+services:
+  init:
+    build: ./server
+    user: "0:0"   # écrit dans le dossier de l'application, puis rend les secrets à l'utilisateur « node »
+    entrypoint: ["sh", "-c", "node src/cli/init-secrets.js --copy-cert /app-assets/chifaa_api_cert.pem && chown -R 1000:1000 /run/chifaa-secrets && chmod 644 /run/chifaa-secrets/db_password"]
+    volumes:
+      - chifaa_secrets:/run/chifaa-secrets
+      - ./app/src/main/assets:/app-assets
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: chifaa
+      POSTGRES_DB: chifaa
+      POSTGRES_PASSWORD_FILE: /run/chifaa-secrets/db_password
+      TZ: UTC
+    volumes:
+      - chifaa_pgdata:/var/lib/postgresql/data
+      - chifaa_secrets:/run/chifaa-secrets:ro
+    ports:
+      - "127.0.0.1:5433:5432"   # pour pgAdmin / DBeaver (utilisateur chifaa, mot de passe : voir le README)
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U chifaa -d chifaa"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build: ./server
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGUSER: chifaa
+      PGDATABASE: chifaa
+    volumes:
+      - chifaa_secrets:/run/chifaa-secrets:ro
+    ports:
+      - "127.0.0.1:8443:8443"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Tests unitaires de l'API (consentement, droits, fonctions) sur une base de test séparée :
+  #   docker compose --profile test run --rm test
+  test:
+    image: node:22-alpine
+    profiles: ["test"]
+    working_dir: /srv
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGUSER: chifaa
+    volumes:
+      - ./server:/srv
+      - chifaa_test_modules:/srv/node_modules
+      - chifaa_secrets:/run/chifaa-secrets:ro
+    entrypoint: ["sh", "-c", "npm ci --no-audit --no-fund && PGPASSWORD=$$(cat /run/chifaa-secrets/db_password) npm test"]
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  chifaa_pgdata:
+  chifaa_secrets:
+  chifaa_test_modules:

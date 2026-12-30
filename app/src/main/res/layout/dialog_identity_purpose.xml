@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Motif obligatoire avant d'afficher une identité (inscrit dans le journal d'accès). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingStart="24dp"
+    android:paddingTop="8dp"
+    android:paddingEnd="24dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="@string/identity_purpose_text"
+        android:textAppearance="@style/TextAppearance.Chifaa.Body" />
+
+    <RadioGroup
+        android:id="@+id/rgPurpose"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp">
+
+        <com.google.android.material.radiobutton.MaterialRadioButton
+            android:id="@+id/rbSupport"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/identity_purpose_support" />
+
+        <com.google.android.material.radiobutton.MaterialRadioButton
+            android:id="@+id/rbSafety"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/identity_purpose_safety" />
+
+        <com.google.android.material.radiobutton.MaterialRadioButton
+            android:id="@+id/rbAudit"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/identity_purpose_audit" />
+    </RadioGroup>
+
+    <TextView
+        android:id="@+id/tvPurposeError"
+        style="@style/Chifaa.ErrorText"
+        android:text="@string/error_identity_purpose" />
+</LinearLayout>

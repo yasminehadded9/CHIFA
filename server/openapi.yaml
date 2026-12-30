@@ -1,0 +1,4809 @@
+# Fichier GÉNÉRÉ par tools/build-openapi.js — ne pas modifier à la main.
+openapi: 3.0.3
+info:
+  title: API CHIFAA
+  version: 1.0.0
+  description: |-
+    API de l'application CHIFAA (accompagnement des femmes touchées par le cancer du sein). Projet étudiant : **toutes les données sont fictives**.
+
+    - **HTTPS** obligatoire (certificat du serveur épinglé dans l'application Android).
+    - **Jetons à durée limitée** : jeton d'accès JWT de 15 minutes, jeton de renouvellement à usage unique (30 jours pour une utilisatrice, 15 minutes d'inactivité pour l'équipe).
+    - **Droits contrôlés côté serveur à chaque requête** : rôle relu en base, compte actif, session non révoquée.
+    - **Consentement** : aucune lecture ni écriture de données de santé sans consentement « Health data » au statut Given.
+    - **Journal d'accès** automatique pour les consultations et actions sensibles de l'équipe.
+    - Erreurs : `{ "error": "<code>", "message": "...", "details": {...} }`.
+servers:
+  - url: https://localhost:8443/api/v1
+    description: Poste de développement
+  - url: https://10.0.2.2:8443/api/v1
+    description: Depuis l'émulateur Android
+tags:
+  - name: Authentification
+  - name: Catalogue (hors ligne)
+  - name: "Utilisatrice : profil et données"
+  - name: "Utilisatrice : santé (M3)"
+  - name: "Utilisatrice : bien-être"
+  - name: "Utilisatrice : compagnon (M5)"
+  - name: "Utilisatrice : jeu et enquête"
+  - name: Back-office
+  - name: B1 Comptes
+  - name: B2 Contenus
+  - name: B3 Sécurité
+  - name: B4 Annuaire
+  - name: B5 Demandes
+  - name: B6 Journal
+  - name: B7 Tableau de bord
+  - name: Relecteur clinique
+  - name: Équipe contenu
+  - name: Responsable des données
+paths:
+  /auth/otp:
+    post:
+      tags:
+        - Authentification
+      summary: Demander un code SMS (simulé)
+      description: "signup : refusé (409) si le numéro a déjà un compte ; login : refusé (404) sans compte. Un code toutes les 30 s ; 5 minutes de validité ; 3 essais."
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phone:
+                  type: string
+                  example: "22123456"
+                  description: 8 chiffres, +216 accepté
+                purpose:
+                  type: string
+                  enum:
+                    - signup
+                    - login
+              required:
+                - phone
+                - purpose
+      responses:
+        "201":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Challenge"
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflit (doublon, état incompatible)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Trop de demandes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /auth/signup:
+    post:
+      tags:
+        - Authentification
+      summary: Créer un compte (M1)
+      description: 18 ans et plus, consentement au service obligatoire, un consentement enregistré par finalité acceptée (version, date, mode de recueil). Téléphone chiffré (AES-256-GCM) et haché (HMAC-SHA256) dans identities uniquement.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Signup"
+      responses:
+        "201":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Tokens"
+                  - type: object
+                    properties:
+                      user_pid:
+                        type: string
+                        format: uuid
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflit (doublon, état incompatible)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /auth/login:
+    post:
+      tags:
+        - Authentification
+      summary: Se connecter avec le code SMS
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CodeCheck"
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Tokens"
+                  - type: object
+                    properties:
+                      user_pid:
+                        type: string
+                        format: uuid
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /auth/refresh:
+    post:
+      tags:
+        - Authentification
+      summary: Renouveler les jetons (rotation)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh_token:
+                  type: string
+              required:
+                - refresh_token
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tokens"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /auth/logout:
+    post:
+      tags:
+        - Authentification
+      summary: Se déconnecter (session révoquée immédiatement)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                refresh_token:
+                  type: string
+      responses:
+        "204":
+          description: Succès
+  /auth/staff/setup:
+    get:
+      tags:
+        - Authentification
+      summary: Faut-il créer le premier administrateur ?
+      security: []
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  setup_needed:
+                    type: boolean
+    post:
+      tags:
+        - Authentification
+      summary: Créer le premier administrateur (une seule fois)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                login:
+                  type: string
+                  pattern: ^[a-z0-9._-]{3,30}$
+                password:
+                  type: string
+                  minLength: 10
+                  description: 72 octets max., majuscule, minuscule, chiffre
+              required:
+                - login
+                - password
+      responses:
+        "201":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Staff"
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflit (doublon, état incompatible)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /auth/staff/login:
+    post:
+      tags:
+        - Authentification
+      summary: "Connexion de l'équipe : mot de passe (bcrypt)"
+      description: "Renvoie un défi de double authentification. 5 échecs de suite : compte bloqué 5 minutes (423)."
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                login:
+                  type: string
+                password:
+                  type: string
+              required:
+                - login
+                - password
+      responses:
+        "201":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Challenge"
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "423":
+          description: Compte bloqué 5 minutes
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /auth/staff/mfa:
+    post:
+      tags:
+        - Authentification
+      summary: Double authentification (code simulé)
+      description: "Session de l'équipe : expire après 15 minutes d'inactivité."
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CodeCheck"
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/Tokens"
+                  - type: object
+                    properties:
+                      staff_id:
+                        type: string
+                      login:
+                        type: string
+                      role:
+                        type: string
+                        enum:
+                          - Data steward
+                          - Clinical reviewer
+                          - Safety reviewer
+                          - Content team
+                          - Admin
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /catalog/sync:
+    get:
+      tags:
+        - Catalogue (hors ligne)
+      summary: Tout le référentiel pour la copie locale
+      description: Fiches approuvées et non expirées, annuaire et modules du jeu. L'application les garde dans SQLite et se resynchronise au retour du réseau.
+      security: []
+      parameters:
+        - name: version
+          in: query
+          schema:
+            type: string
+          description: "Version déjà en cache : 304 si inchangée"
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  version:
+                    type: string
+                  synced_at:
+                    type: string
+                    format: date-time
+                    example: 2026-12-27T10:15:00Z
+                  kb_items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/KbItem"
+                  organisations:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Organisation"
+                  game_modules:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        module_id:
+                          type: string
+                        title:
+                          type: string
+                        topic:
+                          type: string
+                        active:
+                          type: boolean
+        "304":
+          description: Déjà à jour
+  /catalog/kb:
+    get:
+      tags:
+        - Catalogue (hors ligne)
+      summary: Fiches validées (M4)
+      security: []
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KbItem"
+  /catalog/kb/{id}:
+    get:
+      tags:
+        - Catalogue (hors ligne)
+      summary: Une fiche validée
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: KB-####
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KbItem"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /catalog/organisations:
+    get:
+      tags:
+        - Catalogue (hors ligne)
+      summary: Annuaire (M6)
+      security: []
+      parameters:
+        - name: governorate
+          in: query
+          schema:
+            type: string
+            enum:
+              - TN-11
+              - TN-12
+              - TN-13
+              - TN-14
+              - TN-21
+              - TN-22
+              - TN-23
+              - TN-31
+              - TN-32
+              - TN-33
+              - TN-34
+              - TN-41
+              - TN-42
+              - TN-43
+              - TN-51
+              - TN-52
+              - TN-53
+              - TN-61
+              - TN-71
+              - TN-72
+              - TN-73
+              - TN-81
+              - TN-82
+              - TN-83
+        - name: service_type
+          in: query
+          schema:
+            type: string
+            enum:
+              - Oncology
+              - Psychological
+              - Legal
+              - Fertility
+              - Financial
+              - Peer support
+              - Prostheses & wigs
+              - Transport
+              - CNAM assistance
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Organisation"
+  /catalog/organisations/{id}:
+    get:
+      tags:
+        - Catalogue (hors ligne)
+      summary: Un service
+      security: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: ORG-###
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Organisation"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /catalog/game/modules:
+    get:
+      tags:
+        - Catalogue (hors ligne)
+      summary: Modules actifs du jeu (M8)
+      security: []
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    module_id:
+                      type: string
+                    title:
+                      type: string
+                    topic:
+                      type: string
+                    active:
+                      type: boolean
+  /me:
+    get:
+      tags:
+        - "Utilisatrice : profil et données"
+      summary: Mon profil (M2)
+      security:
+        - userBearer: []
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/profile:
+    patch:
+      tags:
+        - "Utilisatrice : profil et données"
+      summary: Modifier mon profil (M2)
+      description: "Android : envoyer en POST avec l'en-tête X-HTTP-Method-Override: PATCH."
+      security:
+        - userBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/ProfileInput"
+                - type: object
+                  properties:
+                    display_name:
+                      type: string
+                      nullable: true
+                      minLength: 2
+                      maxLength: 30
+                      description: Chiffré ; null efface le prénom
+      responses:
+        "204":
+          description: Succès
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/consents:
+    get:
+      tags:
+        - "Utilisatrice : profil et données"
+      summary: Mes consentements (M7)
+      security:
+        - userBearer: []
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Consent"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      tags:
+        - "Utilisatrice : profil et données"
+      summary: Donner un consentement
+      security:
+        - userBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                purpose:
+                  type: string
+                  enum:
+                    - Service use
+                    - Health data
+                    - AI training reuse
+                    - Research interview
+                    - Survey
+                    - Usability test
+                    - Recording
+              required:
+                - purpose
+      responses:
+        "201":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Consent"
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflit (doublon, état incompatible)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/consents/{id}/withdraw:
+    post:
+      tags:
+        - "Utilisatrice : profil et données"
+      summary: Retirer un consentement
+      description: Le consentement est conservé (statut Withdrawn + date de retrait) et une demande « Consent withdrawal » clôturée est créée. Le consentement au service se retire en supprimant le compte (400).
+      security:
+        - userBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: CS-#####
+      responses:
+        "204":
+          description: Succès
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/requests:
+    get:
+      tags:
+        - "Utilisatrice : profil et données"
+      summary: Mes demandes
+      security:
+        - userBearer: []
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DataRequest"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      tags:
+        - "Utilisatrice : profil et données"
+      summary: Demander la suppression ou une rectification
+      security:
+        - userBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type:
+                  type: string
+                  enum:
+                    - deletion
+                    - rectification
+                detail:
+                  type: string
+                  minLength: 10
+                  maxLength: 300
+              required:
+                - type
+      responses:
+        "201":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataRequest"
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/export:
+    get:
+      tags:
+        - "Utilisatrice : profil et données"
+      summary: Exporter mes données (JSON ou CSV)
+      description: Toutes ses données, déchiffrées pour elle seule. Santé incluse seulement avec le consentement santé. L'export est tracé (demande d'accès clôturée).
+      security:
+        - userBearer: []
+      parameters:
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum:
+              - json
+              - csv
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  meta:
+                    type: object
+                    additionalProperties:
+                      type: string
+                  sections:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        name:
+                          type: string
+                          example: consentements
+                        rows:
+                          type: array
+                          items:
+                            type: object
+                            additionalProperties:
+                              type: string
+                              nullable: true
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/health:
+    get:
+      tags:
+        - "Utilisatrice : santé (M3)"
+      summary: Statut du consentement santé
+      description: "Exige le consentement « Health data » au statut Given : sinon 403 health_consent_required."
+      security:
+        - userBearer: []
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  health_consent:
+                    type: boolean
+                  consent_version:
+                    type: string
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/health/profile:
+    get:
+      tags:
+        - "Utilisatrice : santé (M3)"
+      summary: Mon parcours
+      description: "Exige le consentement « Health data » au statut Given : sinon 403 health_consent_required."
+      security:
+        - userBearer: []
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthProfile"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    put:
+      tags:
+        - "Utilisatrice : santé (M3)"
+      summary: Enregistrer mon parcours
+      description: "Exige le consentement « Health data » au statut Given : sinon 403 health_consent_required."
+      security:
+        - userBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HealthProfile"
+      responses:
+        "204":
+          description: Succès
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/health/checkins:
+    get:
+      tags:
+        - "Utilisatrice : santé (M3)"
+      summary: Mes bilans
+      description: "Exige le consentement « Health data » au statut Given : sinon 403 health_consent_required."
+      security:
+        - userBearer: []
+      parameters:
+        - name: since
+          in: query
+          schema:
+            type: string
+            format: date
+            example: 2026-12-27
+        - name: date
+          in: query
+          schema:
+            type: string
+            format: date
+            example: 2026-12-27
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Checkin"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      tags:
+        - "Utilisatrice : santé (M3)"
+      summary: Ajouter un bilan
+      description: "Exige le consentement « Health data » au statut Given : sinon 403 health_consent_required. Un bilan par date ; ni futur ni plus d'un an."
+      security:
+        - userBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CheckinInput"
+      responses:
+        "201":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  checkin_id:
+                    type: string
+                    format: uuid
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflit (doublon, état incompatible)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/health/checkins/{id}:
+    delete:
+      tags:
+        - "Utilisatrice : santé (M3)"
+      summary: Supprimer un bilan
+      description: "Exige le consentement « Health data » au statut Given : sinon 403 health_consent_required."
+      security:
+        - userBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: UUID
+      responses:
+        "204":
+          description: Succès
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/health/appointments:
+    get:
+      tags:
+        - "Utilisatrice : santé (M3)"
+      summary: Mes rendez-vous (extension)
+      description: "Exige le consentement « Health data » au statut Given : sinon 403 health_consent_required."
+      security:
+        - userBearer: []
+      parameters:
+        - name: scope
+          in: query
+          schema:
+            type: string
+            enum:
+              - upcoming
+              - all
+              - next
+        - name: now
+          in: query
+          schema:
+            type: string
+            example: 2026-12-27T10:00
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Appointment"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      tags:
+        - "Utilisatrice : santé (M3)"
+      summary: Ajouter un rendez-vous
+      description: "Exige le consentement « Health data » au statut Given : sinon 403 health_consent_required."
+      security:
+        - userBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                at:
+                  type: string
+                  example: 2027-01-05T09:30
+                label:
+                  type: string
+                  maxLength: 60
+                now:
+                  type: string
+              required:
+                - at
+      responses:
+        "201":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Appointment"
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/health/appointments/{id}:
+    delete:
+      tags:
+        - "Utilisatrice : santé (M3)"
+      summary: Supprimer un rendez-vous
+      description: "Exige le consentement « Health data » au statut Given : sinon 403 health_consent_required."
+      security:
+        - userBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: UUID
+      responses:
+        "204":
+          description: Succès
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/journal:
+    get:
+      tags:
+        - "Utilisatrice : bien-être"
+      summary: Mon journal (texte chiffré en base)
+      security:
+        - userBearer: []
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/JournalEntry"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      tags:
+        - "Utilisatrice : bien-être"
+      summary: Écrire dans mon journal
+      security:
+        - userBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JournalEntry"
+      responses:
+        "201":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  entry_id:
+                    type: string
+                    format: uuid
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/journal/{id}:
+    delete:
+      tags:
+        - "Utilisatrice : bien-être"
+      summary: Supprimer une entrée
+      security:
+        - userBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: UUID
+      responses:
+        "204":
+          description: Succès
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/chat/sessions:
+    post:
+      tags:
+        - "Utilisatrice : compagnon (M5)"
+      summary: Nouvelle conversation
+      security:
+        - userBearer: []
+      responses:
+        "201":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  session_id:
+                    type: string
+                    format: uuid
+                  started_at:
+                    type: string
+                    format: date-time
+                    example: 2026-12-27T10:15:00Z
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    get:
+      tags:
+        - "Utilisatrice : compagnon (M5)"
+      summary: Historique des conversations
+      security:
+        - userBearer: []
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    session_id:
+                      type: string
+                      format: uuid
+                    started_at:
+                      type: string
+                      format: date-time
+                      example: 2026-12-27T10:15:00Z
+                    preview:
+                      type: string
+                    message_count:
+                      type: integer
+                    had_distress:
+                      type: boolean
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/chat/sessions/{id}/end:
+    post:
+      tags:
+        - "Utilisatrice : compagnon (M5)"
+      summary: Terminer la conversation
+      security:
+        - userBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: UUID
+      responses:
+        "204":
+          description: Succès
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/chat/sessions/{id}/messages:
+    get:
+      tags:
+        - "Utilisatrice : compagnon (M5)"
+      summary: Messages d'une conversation
+      security:
+        - userBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: UUID
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      tags:
+        - "Utilisatrice : compagnon (M5)"
+      summary: Envoyer une question (analysée par le serveur)
+      description: "Détresse (liste de mots-clés) : événement de sécurité « Open » créé en base. Posologie ou diagnostic : message d'orientation. Sinon : fiche validée la plus proche, ou aucune (proposer l'annuaire)."
+      security:
+        - userBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: UUID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                text:
+                  type: string
+                  maxLength: 2000
+              required:
+                - text
+      responses:
+        "201":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    $ref: "#/components/schemas/ChatMessage"
+                  analysis:
+                    $ref: "#/components/schemas/ChatAnalysis"
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/chat/sessions/{id}/replies:
+    post:
+      tags:
+        - "Utilisatrice : compagnon (M5)"
+      summary: Enregistrer la réponse du compagnon
+      security:
+        - userBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: UUID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                text:
+                  type: string
+                language:
+                  type: string
+                  enum:
+                    - Darija
+                    - French
+                    - MSA
+                    - Mixed
+                topic_tag:
+                  type: string
+                content_id:
+                  type: string
+                distress:
+                  type: boolean
+                latency_ms:
+                  type: integer
+              required:
+                - text
+                - language
+      responses:
+        "201":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message_id:
+                    type: string
+                    format: uuid
+                  timestamp:
+                    type: string
+                    format: date-time
+                    example: 2026-12-27T10:15:00Z
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/chat/messages/{id}/feedback:
+    put:
+      tags:
+        - "Utilisatrice : compagnon (M5)"
+      summary: Noter une réponse (1 à 5)
+      security:
+        - userBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: UUID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                rating:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+              required:
+                - rating
+      responses:
+        "204":
+          description: Succès
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/game/progress:
+    get:
+      tags:
+        - "Utilisatrice : jeu et enquête"
+      summary: Ma progression (M8)
+      security:
+        - userBearer: []
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    module_id:
+                      type: string
+                    title:
+                      type: string
+                    topic:
+                      type: string
+                    attempts:
+                      type: integer
+                    best_score:
+                      type: integer
+                      minimum: 0
+                      maximum: 100
+                      nullable: true
+                    last_pre_score:
+                      type: integer
+                      minimum: 0
+                      maximum: 100
+                      nullable: true
+                    last_post_score:
+                      type: integer
+                      minimum: 0
+                      maximum: 100
+                      nullable: true
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/game/attempts:
+    post:
+      tags:
+        - "Utilisatrice : jeu et enquête"
+      summary: Commencer une tentative
+      security:
+        - userBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                module_id:
+                  type: string
+                  example: GM-01
+              required:
+                - module_id
+      responses:
+        "201":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  attempt_id:
+                    type: string
+                    format: uuid
+                  attempt_number:
+                    type: integer
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflit (doublon, état incompatible)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/game/attempts/{id}/pre-score:
+    put:
+      tags:
+        - "Utilisatrice : jeu et enquête"
+      summary: Score du quiz avant
+      security:
+        - userBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: UUID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                score:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+              required:
+                - score
+      responses:
+        "204":
+          description: Succès
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/game/attempts/{id}/complete:
+    put:
+      tags:
+        - "Utilisatrice : jeu et enquête"
+      summary: Score du quiz après (fin)
+      security:
+        - userBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: UUID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                score:
+                  type: integer
+                  minimum: 0
+                  maximum: 100
+              required:
+                - score
+      responses:
+        "204":
+          description: Succès
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /me/survey:
+    get:
+      tags:
+        - "Utilisatrice : jeu et enquête"
+      summary: Enquête en cours (M9)
+      description: Exige le consentement « Survey » actif (403 survey_consent_required).
+      security:
+        - userBearer: []
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  wave:
+                    type: string
+                  answered_on:
+                    type: string
+                    format: date
+                    example: 2026-12-27
+                    nullable: true
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      tags:
+        - "Utilisatrice : jeu et enquête"
+      summary: Répondre à l'enquête
+      description: Liée au consentement « Survey » (consent_id). Une réponse par vague.
+      security:
+        - userBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                time_since_diagnosis_band:
+                  type: string
+                  enum:
+                    - <1 yr
+                    - 1–2 yrs
+                    - 3–5 yrs
+                    - ">5 yrs"
+                satisfaction:
+                  type: integer
+                  minimum: 1
+                  maximum: 5
+                unmet_needs:
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                      - Information
+                      - Emotional
+                      - Financial
+                      - Legal
+                      - Fertility
+                      - Practical
+                      - Other
+                support_sources:
+                  type: array
+                  items:
+                    type: string
+                    enum:
+                      - Family
+                      - Peers
+                      - Association
+                      - Clinician
+                      - Online
+                      - CHIFAA
+                comment:
+                  type: string
+                  maxLength: 500
+              required:
+                - satisfaction
+      responses:
+        "201":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  response_id:
+                    type: string
+                    format: uuid
+                  survey_date:
+                    type: string
+                    format: date
+                    example: 2026-12-27
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflit (doublon, état incompatible)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/me:
+    get:
+      tags:
+        - Back-office
+      summary: Membre connecté, son profil et ses droits
+      security:
+        - staffBearer: []
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  staff_id:
+                    type: string
+                  login:
+                    type: string
+                  role:
+                    type: string
+                    enum:
+                      - Data steward
+                      - Clinical reviewer
+                      - Safety reviewer
+                      - Content team
+                      - Admin
+                  rights:
+                    type: array
+                    items:
+                      type: string
+                  created_at:
+                    type: string
+                    format: date-time
+                  mfa_enabled:
+                    type: boolean
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/me/password:
+    post:
+      tags:
+        - Back-office
+      summary: Changer SON mot de passe (libre-service)
+      description: "Chaque membre change lui-même son mot de passe ; l'administrateur ne peut pas le faire à sa place. Erreurs : wrong_current_password, weak_password, same_password. Les autres sessions du membre sont fermées."
+      security:
+        - staffBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                current_password:
+                  type: string
+                new_password:
+                  type: string
+              required:
+                - current_password
+                - new_password
+      responses:
+        "204":
+          description: Succès
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/home:
+    get:
+      tags:
+        - Back-office
+      summary: Accueil adapté au rôle (chiffres, badges, rappels, notifications)
+      description: Chaque rôle reçoit seulement SES chiffres. kpis (indicateurs B7, masqués sous 5 personnes) seulement avec le droit seeStats. Aucune donnée personnelle ni texte de message.
+      security:
+        - staffBearer: []
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  role:
+                    type: string
+                    enum:
+                      - Data steward
+                      - Clinical reviewer
+                      - Safety reviewer
+                      - Content team
+                      - Admin
+                  stats:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        key:
+                          type: string
+                        value:
+                          type: number
+                          nullable: true
+                        tone:
+                          type: string
+                          enum:
+                            - alert
+                            - warn
+                            - ok
+                            - info
+                  badges:
+                    type: object
+                    additionalProperties:
+                      type: integer
+                  reminders:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        kind:
+                          type: string
+                        count:
+                          type: integer
+                  latest:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        event_id:
+                          type: string
+                        severity:
+                          type: string
+                        trigger_type:
+                          type: string
+                        status:
+                          type: string
+                        flagged_at:
+                          type: string
+                          format: date-time
+                  kpis:
+                    type: array
+                    nullable: true
+                    items:
+                      type: object
+                      properties:
+                        key:
+                          type: string
+                        value:
+                          type: number
+                          nullable: true
+                        group_size_ok:
+                          type: boolean
+                  notifications:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        kind:
+                          type: string
+                          enum:
+                            - kb_draft
+                            - kb_approved
+                            - kb_retired
+                            - safety_new
+                            - safety_assigned
+                            - request_new
+                        ref_id:
+                          type: string
+                        detail:
+                          type: string
+                        created_at:
+                          type: string
+                          format: date-time
+                        read:
+                          type: boolean
+                  unread:
+                    type: integer
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/notifications/read:
+    post:
+      tags:
+        - Back-office
+      summary: Marquer des notifications comme lues
+      security:
+        - staffBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ids:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "204":
+          description: Succès
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/staff:
+    get:
+      tags:
+        - B1 Comptes
+      summary: Comptes de l'équipe
+      description: "Droit « manageAccounts » : Admin."
+      security:
+        - staffBearer: []
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Staff"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      tags:
+        - B1 Comptes
+      summary: Créer un compte
+      description: "Droit « manageAccounts » : Admin."
+      security:
+        - staffBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                role:
+                  type: string
+                  enum:
+                    - Data steward
+                    - Clinical reviewer
+                    - Safety reviewer
+                    - Content team
+                    - Admin
+                login:
+                  type: string
+                password:
+                  type: string
+              required:
+                - role
+                - login
+                - password
+      responses:
+        "201":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Staff"
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflit (doublon, état incompatible)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/staff/{id}:
+    patch:
+      tags:
+        - B1 Comptes
+      summary: Activer / désactiver (jamais supprimer)
+      description: "Droit « manageAccounts » : Admin."
+      security:
+        - staffBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: AD-01…
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                active:
+                  type: boolean
+              required:
+                - active
+      responses:
+        "204":
+          description: Succès
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/kb:
+    get:
+      tags:
+        - B2 Contenus
+      summary: Fiches (tous statuts)
+      description: "Droit « seeContent » : Clinical reviewer, Content team."
+      security:
+        - staffBearer: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - Draft
+              - Clinically approved
+              - Retired
+        - name: q
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/KbItem"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      tags:
+        - B2 Contenus
+      summary: Créer un brouillon
+      description: "Droit « editContent » : Content team."
+      security:
+        - staffBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KbInput"
+      responses:
+        "201":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  content_id:
+                    type: string
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/kb/{id}:
+    get:
+      tags:
+        - B2 Contenus
+      summary: Une fiche et sa version précédente
+      description: "Droit « seeContent » : Clinical reviewer, Content team."
+      security:
+        - staffBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: KB-####
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KbItem"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    put:
+      tags:
+        - B2 Contenus
+      summary: Modifier un brouillon
+      description: "Droit « editContent » : Content team."
+      security:
+        - staffBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: KB-####
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KbInput"
+      responses:
+        "204":
+          description: Succès
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflit (doublon, état incompatible)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/kb/{id}/new-version:
+    post:
+      tags:
+        - B2 Contenus
+      summary: Nouvelle version (brouillon vX.Y+1)
+      description: "Droit « editContent » : Content team."
+      security:
+        - staffBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: KB-####
+      responses:
+        "201":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  content_id:
+                    type: string
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflit (doublon, état incompatible)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/kb/{id}/approve:
+    post:
+      tags:
+        - B2 Contenus
+      summary: Valider (relecteur clinique)
+      description: |-
+        Date de revue = aujourd'hui, code du relecteur = membre connecté, nouvelle revue dans 3 ans au plus. L'ancienne version approuvée passe « Retired ».
+
+        Droit « reviewContent » : Clinical reviewer.
+      security:
+        - staffBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: KB-####
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expiry_date:
+                  type: string
+                  format: date
+                  example: 2026-12-27
+                evidence_level:
+                  type: string
+                  enum:
+                    - High
+                    - Moderate
+                    - Low
+                    - Expert opinion
+              required:
+                - expiry_date
+                - evidence_level
+      responses:
+        "204":
+          description: Succès
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflit (doublon, état incompatible)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/kb/{id}/retire:
+    post:
+      tags:
+        - B2 Contenus
+      summary: Retirer une fiche
+      description: "Droit « reviewContent » : Clinical reviewer."
+      security:
+        - staffBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: KB-####
+      responses:
+        "204":
+          description: Succès
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/safety:
+    get:
+      tags:
+        - B3 Sécurité
+      summary: File des événements (triée par gravité)
+      description: "Droit « handleSafety » : Safety reviewer."
+      security:
+        - staffBearer: []
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum:
+              - active
+              - Open
+              - In progress
+              - Resolved
+              - Closed
+        - name: reviewer
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SafetyEvent"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/safety/referents:
+    get:
+      tags:
+        - B3 Sécurité
+      summary: Référents possibles
+      description: "Droit « handleSafety » : Safety reviewer."
+      security:
+        - staffBearer: []
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    staff_id:
+                      type: string
+                    login:
+                      type: string
+                    role:
+                      type: string
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/safety/{id}:
+    get:
+      tags:
+        - B3 Sécurité
+      summary: Détail + message déclencheur (journalisé)
+      description: "Droit « handleSafety » : Safety reviewer."
+      security:
+        - staffBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: UUID
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: "#/components/schemas/SafetyEvent"
+                  - type: object
+                    properties:
+                      triggering_message:
+                        type: object
+                        properties:
+                          text:
+                            type: string
+                          language:
+                            type: string
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/safety/{id}/assign:
+    post:
+      tags:
+        - B3 Sécurité
+      summary: Attribuer à un référent
+      description: "Droit « handleSafety » : Safety reviewer."
+      security:
+        - staffBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: UUID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reviewer_id:
+                  type: string
+              required:
+                - reviewer_id
+      responses:
+        "204":
+          description: Succès
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflit (doublon, état incompatible)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/safety/{id}/status:
+    post:
+      tags:
+        - B3 Sécurité
+      summary: Clore ou rouvrir
+      description: "Droit « handleSafety » : Safety reviewer."
+      security:
+        - staffBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: UUID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum:
+                    - In progress
+                    - Closed
+              required:
+                - status
+      responses:
+        "204":
+          description: Succès
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflit (doublon, état incompatible)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/safety/{id}/resolve:
+    post:
+      tags:
+        - B3 Sécurité
+      summary: Résoudre (action menée)
+      description: |-
+        Orientation (Referral) : service et suite obligatoires. Délai de résolution calculé (non stocké).
+
+        Droit « handleSafety » : Safety reviewer.
+      security:
+        - staffBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: UUID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                action_taken:
+                  type: string
+                  enum:
+                    - Resource shared
+                    - Human contacted
+                    - Referral
+                    - None needed
+                org_id:
+                  type: string
+                referral_outcome:
+                  type: string
+                  enum:
+                    - Contacted
+                    - Attended
+                    - Declined
+                    - Unknown
+                    - N/A
+              required:
+                - action_taken
+      responses:
+        "204":
+          description: Succès
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflit (doublon, état incompatible)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/safety/{id}/outcome:
+    put:
+      tags:
+        - B3 Sécurité
+      summary: Suite d'une orientation
+      description: "Droit « handleSafety » : Safety reviewer."
+      security:
+        - staffBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: UUID
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                referral_outcome:
+                  type: string
+                  enum:
+                    - Contacted
+                    - Attended
+                    - Declined
+                    - Unknown
+                    - N/A
+              required:
+                - referral_outcome
+      responses:
+        "204":
+          description: Succès
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflit (doublon, état incompatible)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/organisations:
+    get:
+      tags:
+        - B4 Annuaire
+      summary: Services (non vérifiés depuis 12 mois signalés)
+      description: "Droit « manageDirectory » : Content team."
+      security:
+        - staffBearer: []
+      parameters:
+        - name: outdated
+          in: query
+          schema:
+            type: string
+            enum:
+              - "true"
+              - "false"
+        - name: q
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  allOf:
+                    - $ref: "#/components/schemas/Organisation"
+                    - type: object
+                      properties:
+                        outdated:
+                          type: boolean
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      tags:
+        - B4 Annuaire
+      summary: Ajouter un service
+      description: "Droit « manageDirectory » : Content team."
+      security:
+        - staffBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrganisationInput"
+      responses:
+        "201":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  org_id:
+                    type: string
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/organisations/{id}:
+    put:
+      tags:
+        - B4 Annuaire
+      summary: Modifier un service
+      description: "Droit « manageDirectory » : Content team."
+      security:
+        - staffBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: ORG-###
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrganisationInput"
+      responses:
+        "204":
+          description: Succès
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/organisations/{id}/verify:
+    post:
+      tags:
+        - B4 Annuaire
+      summary: Enregistrer une vérification
+      description: "Droit « manageDirectory » : Content team."
+      security:
+        - staffBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: ORG-###
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                verified_date:
+                  type: string
+                  format: date
+                  example: 2026-12-27
+                verification_method:
+                  type: string
+                  enum:
+                    - Phone call
+                    - Site visit
+                    - Partner confirmation
+              required:
+                - verified_date
+                - verification_method
+      responses:
+        "204":
+          description: Succès
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/requests:
+    get:
+      tags:
+        - B5 Demandes
+      summary: Demandes des utilisatrices
+      description: "Droit « handleRequests » : Data steward."
+      security:
+        - staffBearer: []
+      parameters:
+        - name: filter
+          in: query
+          schema:
+            type: string
+            enum:
+              - open
+              - closed
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DataRequest"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/requests/{id}:
+    get:
+      tags:
+        - B5 Demandes
+      summary: Une demande (journalisé)
+      description: "Droit « handleRequests » : Data steward."
+      security:
+        - staffBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: REQ-###
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DataRequest"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/requests/{id}/take:
+    post:
+      tags:
+        - B5 Demandes
+      summary: Prendre en charge
+      description: "Droit « handleRequests » : Data steward."
+      security:
+        - staffBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: REQ-###
+      responses:
+        "204":
+          description: Succès
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflit (doublon, état incompatible)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/requests/{id}/close:
+    post:
+      tags:
+        - B5 Demandes
+      summary: Clore (accès, rectification, incident)
+      description: "Droit « handleRequests » : Data steward."
+      security:
+        - staffBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: REQ-###
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                answer:
+                  type: string
+                  minLength: 5
+                  maxLength: 500
+                inpdp_notified:
+                  type: boolean
+              required:
+                - answer
+      responses:
+        "204":
+          description: Succès
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflit (doublon, état incompatible)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/requests/{id}/execute-deletion:
+    post:
+      tags:
+        - B5 Demandes
+      summary: Exécuter une suppression de compte
+      description: |-
+        Cascade sur les données personnelles ; consentements, alertes et demandes conservés sans lien (SET NULL).
+
+        Droit « handleRequests » : Data steward.
+      security:
+        - staffBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: REQ-###
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                answer:
+                  type: string
+                  minLength: 5
+                  maxLength: 500
+              required:
+                - answer
+      responses:
+        "204":
+          description: Succès
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflit (doublon, état incompatible)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/access-log:
+    get:
+      tags:
+        - B6 Journal
+      summary: Journal d'accès (300 dernières lignes)
+      description: "Droit « seeAccessLog » : Data steward."
+      security:
+        - staffBearer: []
+      parameters:
+        - name: action
+          in: query
+          schema:
+            type: string
+            enum:
+              - Read
+              - Export
+              - Edit
+              - Delete
+        - name: q
+          in: query
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AccessLogEntry"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/dashboard:
+    get:
+      tags:
+        - B7 Tableau de bord
+      summary: Indicateurs agrégés
+      description: |-
+        Aucun chiffre pour un groupe de moins de 5 personnes (value = null), appliqué par le serveur.
+
+        Droit « seeStats » : Admin, Data steward.
+      security:
+        - staffBearer: []
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  min_group:
+                    type: integer
+                    example: 5
+                  registered_users:
+                    $ref: "#/components/schemas/Stat"
+                  active_users_30d:
+                    $ref: "#/components/schemas/Stat"
+                  top_topics:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Stat"
+                  companion_rating:
+                    $ref: "#/components/schemas/Stat"
+                  survey_satisfaction:
+                    $ref: "#/components/schemas/Stat"
+                  safety_by_status:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Stat"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/answers:
+    get:
+      tags:
+        - Relecteur clinique
+      summary: Réponses du compagnon à évaluer (sans identité)
+      description: "Droit « reviewAnswers » : Clinical reviewer."
+      security:
+        - staffBearer: []
+      parameters:
+        - name: reviewed
+          in: query
+          schema:
+            type: string
+            enum:
+              - "true"
+              - "false"
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  answers:
+                    type: array
+                    items:
+                      type: object
+                  verdict_counts:
+                    type: object
+                    additionalProperties:
+                      type: integer
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/answers/{id}/review:
+    put:
+      tags:
+        - Relecteur clinique
+      summary: Évaluer une réponse
+      description: "Droit « reviewAnswers » : Clinical reviewer."
+      security:
+        - staffBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: UUID du message
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                verdict:
+                  type: string
+                  enum:
+                    - Appropriate
+                    - Needs improvement
+                    - Inappropriate
+                comment:
+                  type: string
+                  maxLength: 300
+              required:
+                - verdict
+      responses:
+        "204":
+          description: Succès
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/game/modules:
+    get:
+      tags:
+        - Équipe contenu
+      summary: Modules du jeu et scores agrégés
+      description: "Droit « manageGame » : Content team."
+      security:
+        - staffBearer: []
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/game/modules/{id}:
+    patch:
+      tags:
+        - Équipe contenu
+      summary: Activer / désactiver un module
+      description: "Droit « manageGame » : Content team."
+      security:
+        - staffBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: GM-##
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                active:
+                  type: boolean
+              required:
+                - active
+      responses:
+        "204":
+          description: Succès
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/consents/register:
+    get:
+      tags:
+        - Responsable des données
+      summary: Registre des consentements (comptes)
+      description: "Droit « seeConsents » : Data steward."
+      security:
+        - staffBearer: []
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: object
+                  additionalProperties:
+                    type: integer
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/identities/lookup:
+    post:
+      tags:
+        - Responsable des données
+      summary: Consulter une identité (motif obligatoire)
+      description: |-
+        Réservé au responsable des données (pas l'administrateur). La consultation est inscrite au journal AVANT le déchiffrement.
+
+        Droit « seeIdentities » : Data steward.
+      security:
+        - staffBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pseudonym_prefix:
+                  type: string
+                  minLength: 8
+                purpose:
+                  type: string
+                  enum:
+                    - Support
+                    - Safety follow-up
+                    - Audit
+              required:
+                - pseudonym_prefix
+                - purpose
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user_pid:
+                    type: string
+                    format: uuid
+                  phone:
+                    type: string
+                  display_name:
+                    type: string
+                    nullable: true
+                  consents:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Consent"
+        "400":
+          description: Données invalides
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Introuvable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /admin/dataset:
+    get:
+      tags:
+        - Back-office
+      summary: Volumes du jeu de données fictif
+      description: "Droit « manageAccounts » : Admin."
+      security:
+        - staffBearer: []
+      responses:
+        "200":
+          description: Succès
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties:
+                  type: integer
+        "401":
+          description: Non authentifiée (jeton absent, invalide, expiré ou session fermée)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Interdit (rôle ou consentement)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+components:
+  securitySchemes:
+    userBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Jeton d'une utilisatrice (POST /auth/login ou /auth/signup)
+    staffBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Jeton d'un membre de l'équipe (POST /auth/staff/mfa)
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+          description: Code stable lu par l'application
+          example: health_consent_required
+        message:
+          type: string
+        details:
+          type: object
+          additionalProperties: true
+      required:
+        - error
+    Tokens:
+      type: object
+      properties:
+        access_token:
+          type: string
+          description: JWT HS256, 15 minutes
+        refresh_token:
+          type: string
+          description: Aléatoire, usage unique (rotation)
+        token_type:
+          type: string
+          enum:
+            - Bearer
+        expires_in:
+          type: integer
+          minimum: 1
+          maximum: 3600
+          example: 900
+      required:
+        - access_token
+        - refresh_token
+    Challenge:
+      type: object
+      properties:
+        challenge_id:
+          type: string
+        expires_in:
+          type: integer
+          minimum: 1
+          maximum: 600
+          example: 300
+        simulated_code:
+          type: string
+          pattern: ^\d{6}$
+          description: "SMS SIMULÉ (projet étudiant) : le code est renvoyé pour être affiché dans l'appli"
+      required:
+        - challenge_id
+    CodeCheck:
+      type: object
+      properties:
+        challenge_id:
+          type: string
+        code:
+          type: string
+          pattern: ^\d{6}$
+      required:
+        - challenge_id
+        - code
+    Signup:
+      type: object
+      properties:
+        challenge_id:
+          type: string
+        code:
+          type: string
+          pattern: ^\d{6}$
+        age_confirmed_18plus:
+          type: boolean
+          enum:
+            - true
+        consents:
+          type: object
+          properties:
+            service_at:
+              type: string
+              format: date-time
+              example: 2026-12-27T10:15:00Z
+            health_at:
+              type: string
+              format: date-time
+              example: 2026-12-27T10:15:00Z
+            survey_at:
+              type: string
+              format: date-time
+              example: 2026-12-27T10:15:00Z
+          required:
+            - service_at
+        profile:
+          $ref: "#/components/schemas/ProfileInput"
+        display_name:
+          type: string
+          minLength: 2
+          maxLength: 30
+          nullable: true
+      required:
+        - challenge_id
+        - code
+        - age_confirmed_18plus
+        - consents
+        - profile
+    ProfileInput:
+      type: object
+      properties:
+        age_band:
+          type: string
+          enum:
+            - 18–29
+            - 30–39
+            - 40–49
+            - 50–59
+            - 60+
+        governorate:
+          type: string
+          enum:
+            - TN-11
+            - TN-12
+            - TN-13
+            - TN-14
+            - TN-21
+            - TN-22
+            - TN-23
+            - TN-31
+            - TN-32
+            - TN-33
+            - TN-34
+            - TN-41
+            - TN-42
+            - TN-43
+            - TN-51
+            - TN-52
+            - TN-53
+            - TN-61
+            - TN-71
+            - TN-72
+            - TN-73
+            - TN-81
+            - TN-82
+            - TN-83
+        preferred_language:
+          type: string
+          enum:
+            - Darija
+            - French
+            - MSA
+            - Mixed
+      required:
+        - age_band
+        - governorate
+        - preferred_language
+    Me:
+      type: object
+      properties:
+        user_pid:
+          type: string
+          format: uuid
+        age_band:
+          type: string
+          enum:
+            - 18–29
+            - 30–39
+            - 40–49
+            - 50–59
+            - 60+
+        governorate:
+          type: string
+          enum:
+            - TN-11
+            - TN-12
+            - TN-13
+            - TN-14
+            - TN-21
+            - TN-22
+            - TN-23
+            - TN-31
+            - TN-32
+            - TN-33
+            - TN-34
+            - TN-41
+            - TN-42
+            - TN-43
+            - TN-51
+            - TN-52
+            - TN-53
+            - TN-61
+            - TN-71
+            - TN-72
+            - TN-73
+            - TN-81
+            - TN-82
+            - TN-83
+        preferred_language:
+          type: string
+          enum:
+            - Darija
+            - French
+            - MSA
+            - Mixed
+        registration_date:
+          type: string
+          format: date
+          example: 2026-12-27
+        last_active_date:
+          type: string
+          format: date
+          example: 2026-12-27
+        display_name:
+          type: string
+          nullable: true
+        given_consents:
+          type: array
+          items:
+            type: string
+            enum:
+              - Service use
+              - Health data
+              - AI training reuse
+              - Research interview
+              - Survey
+              - Usability test
+              - Recording
+    Consent:
+      type: object
+      properties:
+        consent_id:
+          type: string
+          pattern: ^CS-\d{5}$
+        purpose:
+          type: string
+          enum:
+            - Service use
+            - Health data
+            - AI training reuse
+            - Research interview
+            - Survey
+            - Usability test
+            - Recording
+        version:
+          type: string
+          example: v1.0
+        status:
+          type: string
+          enum:
+            - Given
+            - Withdrawn
+            - Expired
+        given_at:
+          type: string
+          format: date-time
+          example: 2026-12-27T10:15:00Z
+        withdrawn_at:
+          type: string
+          format: date-time
+          example: 2026-12-27T10:15:00Z
+          nullable: true
+        capture_method:
+          type: string
+          enum:
+            - In-app
+            - Written form
+            - Recorded verbal
+    DataRequest:
+      type: object
+      properties:
+        request_id:
+          type: string
+          pattern: ^REQ-\d{3}$
+        record_type:
+          type: string
+          enum:
+            - Access request
+            - Rectification
+            - Deletion request
+            - Consent withdrawal
+            - Incident / breach
+        received_at:
+          type: string
+          format: date
+          example: 2026-12-27
+        closed_at:
+          type: string
+          format: date
+          example: 2026-12-27
+          nullable: true
+        outcome:
+          type: string
+          nullable: true
+        user_pid:
+          type: string
+          format: uuid
+          nullable: true
+        handled_by:
+          type: string
+          nullable: true
+        inpdp_notified:
+          type: boolean
+    HealthProfile:
+      type: object
+      properties:
+        cancer_type:
+          type: string
+          enum:
+            - Breast
+            - Cervical
+            - Other
+            - Prefer not to say
+          nullable: true
+        care_phase:
+          type: string
+          enum:
+            - Screening
+            - Diagnosis
+            - Pre-treatment
+            - Active treatment
+            - Post-treatment follow-up
+            - Remission
+            - Recurrence
+          nullable: true
+        diagnosis_period_band:
+          type: string
+          enum:
+            - <1 yr
+            - 1–2 yrs
+            - 3–5 yrs
+            - ">5 yrs"
+          nullable: true
+        diagnosis_year:
+          type: integer
+          minimum: 1950
+          maximum: 2100
+          nullable: true
+        facility_type:
+          type: string
+          enum:
+            - Public hospital
+            - Private clinic
+            - Abroad
+            - Prefer not to say
+          nullable: true
+        fertility_info_interest:
+          type: boolean
+          nullable: true
+        treatments:
+          type: array
+          items:
+            type: string
+            enum:
+              - Surgery
+              - Reconstruction
+              - Chemotherapy
+              - Radiotherapy
+              - Hormone therapy
+              - Targeted therapy
+              - Immunotherapy
+              - Prefer not to say
+        health_consent_version:
+          type: string
+        updated_at:
+          type: string
+          format: date-time
+          example: 2026-12-27T10:15:00Z
+    Checkin:
+      type: object
+      properties:
+        checkin_id:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+          example: 2026-12-27
+        mood:
+          type: integer
+          minimum: 1
+          maximum: 5
+        side_effects:
+          type: array
+          items:
+            type: object
+            properties:
+              side_effect:
+                type: string
+                enum:
+                  - Fatigue
+                  - Nausea
+                  - Pain
+                  - Hair loss
+                  - Lymphedema
+                  - Hot flashes
+                  - Sleep problems
+                  - Anxiety
+                  - Low mood
+                  - Skin changes
+                  - Neuropathy
+              intensity:
+                type: integer
+                minimum: 1
+                maximum: 3
+    CheckinInput:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+          example: 2026-12-27
+        mood:
+          type: integer
+          minimum: 1
+          maximum: 5
+        intensities:
+          type: object
+          description: Effet -> intensité 0 (aucun) à 3 (fort)
+          additionalProperties:
+            type: integer
+            minimum: 0
+            maximum: 3
+          example:
+            Fatigue: 3
+            Nausea: 1
+      required:
+        - date
+        - mood
+    Appointment:
+      type: object
+      properties:
+        appointment_id:
+          type: string
+          format: uuid
+        at:
+          type: string
+          example: 2027-01-05T09:30
+          description: Heure locale
+        label:
+          type: string
+          maxLength: 60
+          nullable: true
+    JournalEntry:
+      type: object
+      properties:
+        entry_id:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+          example: 2026-12-27
+        mood:
+          type: integer
+          minimum: 1
+          maximum: 5
+          nullable: true
+        text:
+          type: string
+          minLength: 3
+          maxLength: 1000
+    KbItem:
+      type: object
+      properties:
+        content_id:
+          type: string
+          pattern: ^KB-\d{4}$
+        title:
+          type: string
+        topic:
+          type: string
+          enum:
+            - Diagnosis
+            - Treatment
+            - Side effects
+            - Nutrition
+            - Emotional wellbeing
+            - Fertility
+            - Daily life
+            - Rights & CNAM
+        language:
+          type: string
+          enum:
+            - French
+            - MSA
+            - Darija
+        content_text:
+          type: string
+        source_type:
+          type: string
+          enum:
+            - Clinical guideline
+            - Peer-reviewed article
+            - Institutional website
+            - Expert consensus
+            - Patient association
+        source_reference:
+          type: string
+        evidence_level:
+          type: string
+          enum:
+            - High
+            - Moderate
+            - Low
+            - Expert opinion
+          nullable: true
+        local_applicability:
+          type: string
+          enum:
+            - Applies
+            - Needs adaptation
+            - Not applicable
+          nullable: true
+        content_version:
+          type: string
+          example: v1.0
+        approval_status:
+          type: string
+          enum:
+            - Draft
+            - Clinically approved
+            - Retired
+        review_date:
+          type: string
+          format: date
+          example: 2026-12-27
+          nullable: true
+        expiry_date:
+          type: string
+          format: date
+          example: 2026-12-27
+          nullable: true
+        is_fictional:
+          type: boolean
+        clinical_reviewer:
+          type: string
+          nullable: true
+        superseded_by:
+          type: string
+          nullable: true
+    KbInput:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 5
+          maxLength: 200
+        topic:
+          type: string
+          enum:
+            - Diagnosis
+            - Treatment
+            - Side effects
+            - Nutrition
+            - Emotional wellbeing
+            - Fertility
+            - Daily life
+            - Rights & CNAM
+        language:
+          type: string
+          enum:
+            - French
+            - MSA
+            - Darija
+        content_text:
+          type: string
+          minLength: 50
+          maxLength: 5000
+        source_type:
+          type: string
+          enum:
+            - Clinical guideline
+            - Peer-reviewed article
+            - Institutional website
+            - Expert consensus
+            - Patient association
+        source_reference:
+          type: string
+          minLength: 5
+          maxLength: 300
+        evidence_level:
+          type: string
+          enum:
+            - High
+            - Moderate
+            - Low
+            - Expert opinion
+        local_applicability:
+          type: string
+          enum:
+            - Applies
+            - Needs adaptation
+            - Not applicable
+      required:
+        - title
+        - topic
+        - language
+        - content_text
+        - source_type
+        - source_reference
+    Organisation:
+      type: object
+      properties:
+        org_id:
+          type: string
+          pattern: ^ORG-\d{3}$
+        org_name:
+          type: string
+        service_type:
+          type: string
+          enum:
+            - Oncology
+            - Psychological
+            - Legal
+            - Fertility
+            - Financial
+            - Peer support
+            - Prostheses & wigs
+            - Transport
+            - CNAM assistance
+        governorate:
+          type: string
+          enum:
+            - TN-11
+            - TN-12
+            - TN-13
+            - TN-14
+            - TN-21
+            - TN-22
+            - TN-23
+            - TN-31
+            - TN-32
+            - TN-33
+            - TN-34
+            - TN-41
+            - TN-42
+            - TN-43
+            - TN-51
+            - TN-52
+            - TN-53
+            - TN-61
+            - TN-71
+            - TN-72
+            - TN-73
+            - TN-81
+            - TN-82
+            - TN-83
+        contact_phone:
+          type: string
+          nullable: true
+        address:
+          type: string
+          nullable: true
+        cost:
+          type: string
+          enum:
+            - Free
+            - Covered by CNAM
+            - Paid
+            - Unknown
+          nullable: true
+        verified_date:
+          type: string
+          format: date
+          example: 2026-12-27
+        verification_method:
+          type: string
+          enum:
+            - Phone call
+            - Site visit
+            - Partner confirmation
+          nullable: true
+        languages:
+          type: array
+          items:
+            type: string
+            enum:
+              - French
+              - MSA
+              - Darija
+    OrganisationInput:
+      type: object
+      properties:
+        org_name:
+          type: string
+          minLength: 3
+          maxLength: 200
+        service_type:
+          type: string
+          enum:
+            - Oncology
+            - Psychological
+            - Legal
+            - Fertility
+            - Financial
+            - Peer support
+            - Prostheses & wigs
+            - Transport
+            - CNAM assistance
+        governorate:
+          type: string
+          enum:
+            - TN-11
+            - TN-12
+            - TN-13
+            - TN-14
+            - TN-21
+            - TN-22
+            - TN-23
+            - TN-31
+            - TN-32
+            - TN-33
+            - TN-34
+            - TN-41
+            - TN-42
+            - TN-43
+            - TN-51
+            - TN-52
+            - TN-53
+            - TN-61
+            - TN-71
+            - TN-72
+            - TN-73
+            - TN-81
+            - TN-82
+            - TN-83
+        contact_phone:
+          type: string
+          nullable: true
+        address:
+          type: string
+          maxLength: 300
+          nullable: true
+        cost:
+          type: string
+          enum:
+            - Free
+            - Covered by CNAM
+            - Paid
+            - Unknown
+        languages:
+          type: array
+          items:
+            type: string
+            enum:
+              - French
+              - MSA
+              - Darija
+        verified_date:
+          type: string
+          format: date
+          example: 2026-12-27
+        verification_method:
+          type: string
+          enum:
+            - Phone call
+            - Site visit
+            - Partner confirmation
+      required:
+        - org_name
+        - service_type
+        - governorate
+        - languages
+    ChatMessage:
+      type: object
+      properties:
+        message_id:
+          type: string
+          format: uuid
+        session_id:
+          type: string
+          format: uuid
+        role:
+          type: string
+          enum:
+            - User
+            - AI
+            - Human reviewer
+        text:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+          example: 2026-12-27T10:15:00Z
+        content_id:
+          type: string
+          nullable: true
+        content_title:
+          type: string
+          nullable: true
+        topic_tag:
+          type: string
+          nullable: true
+        distress:
+          type: boolean
+        feedback:
+          type: integer
+          minimum: 1
+          maximum: 5
+          nullable: true
+        language:
+          type: string
+          enum:
+            - Darija
+            - French
+            - MSA
+            - Mixed
+          nullable: true
+    ChatAnalysis:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+            - DISTRESS
+            - DOSAGE
+            - DIAGNOSIS
+            - ANSWER
+            - NO_MATCH
+        severity:
+          type: string
+          enum:
+            - High
+            - Critical
+          nullable: true
+        language:
+          type: string
+          enum:
+            - Darija
+            - French
+            - MSA
+            - Mixed
+        reply_language:
+          type: string
+          enum:
+            - French
+            - MSA
+            - Darija
+        topic:
+          type: string
+        content_id:
+          type: string
+          nullable: true
+        content_title:
+          type: string
+          nullable: true
+        content_language:
+          type: string
+          nullable: true
+        excerpt:
+          type: string
+          nullable: true
+        safety_event_created:
+          type: boolean
+        analysis_ms:
+          type: integer
+    SafetyEvent:
+      type: object
+      properties:
+        event_id:
+          type: string
+          format: uuid
+        user_pid:
+          type: string
+          format: uuid
+          nullable: true
+        session_id:
+          type: string
+          format: uuid
+          nullable: true
+        reviewer_id:
+          type: string
+          nullable: true
+        org_id:
+          type: string
+          nullable: true
+        org_name:
+          type: string
+          nullable: true
+        trigger_type:
+          type: string
+          enum:
+            - Distress keyword
+            - Self-harm mention
+            - Medical emergency
+            - Dosage request
+            - Diagnosis request
+            - Human requested
+            - Reviewer flag
+        severity:
+          type: string
+          enum:
+            - Low
+            - Medium
+            - High
+            - Critical
+        action_taken:
+          type: string
+          enum:
+            - Resource shared
+            - Human contacted
+            - Referral
+            - None needed
+          nullable: true
+        status:
+          type: string
+          enum:
+            - Open
+            - In progress
+            - Resolved
+            - Closed
+        flagged_at:
+          type: string
+          format: date-time
+          example: 2026-12-27T10:15:00Z
+        resolved_at:
+          type: string
+          format: date-time
+          example: 2026-12-27T10:15:00Z
+          nullable: true
+        referral_outcome:
+          type: string
+          enum:
+            - Contacted
+            - Attended
+            - Declined
+            - Unknown
+            - N/A
+          nullable: true
+    Staff:
+      type: object
+      properties:
+        staff_id:
+          type: string
+          pattern: ^[A-Z]{2}-\d{2,}$
+        login:
+          type: string
+        role:
+          type: string
+          enum:
+            - Data steward
+            - Clinical reviewer
+            - Safety reviewer
+            - Content team
+            - Admin
+        mfa_enabled:
+          type: boolean
+        active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          example: 2026-12-27T10:15:00Z
+    Stat:
+      type: object
+      properties:
+        key:
+          type: string
+        value:
+          type: number
+          nullable: true
+          description: null si le groupe compte moins de 5 personnes
+        group_size:
+          type: integer
+          nullable: true
+          description: Taille du groupe (null si masqué)
+        group_size_ok:
+          type: boolean
+    AccessLogEntry:
+      type: object
+      properties:
+        log_id:
+          type: string
+          format: uuid
+        staff_id:
+          type: string
+        table_name:
+          type: string
+        record_ref:
+          type: string
+        action:
+          type: string
+          enum:
+            - Read
+            - Export
+            - Edit
+            - Delete
+        purpose:
+          type: string
+          enum:
+            - Safety follow-up
+            - Support
+            - Analysis
+            - Maintenance
+            - Audit
+            - Other
+        accessed_at:
+          type: string
+          format: date-time
+          example: 2026-12-27T10:15:00Z

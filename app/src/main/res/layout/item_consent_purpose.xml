@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Registre des consentements : une finalité, ses effectifs par statut et leur répartition. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginTop="10dp"
+    app:cardBackgroundColor="@color/surface"
+    app:cardCornerRadius="18dp"
+    app:cardElevation="0dp"
+    app:strokeColor="@color/outline"
+    app:strokeWidth="1dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/space_m">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:id="@+id/purposeIconBg"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_icon_tile">
+
+                <ImageView
+                    android:id="@+id/purposeIcon"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    tools:src="@drawable/ic_health" />
+            </FrameLayout>
+
+            <TextView
+                android:id="@+id/purposeTitle"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:textAppearance="@style/TextAppearance.Chifaa.Title"
+                android:textSize="15sp"
+                tools:text="Données de santé" />
+
+            <TextView
+                android:id="@+id/purposeGiven"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/state_success"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                tools:text="14" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/purposeTag"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_tag_soft"
+            android:paddingStart="8dp"
+            android:paddingTop="2dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="2dp"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            tools:text="Recueilli dans l'application" />
+
+        <!-- Répartition : donnés / retirés / expirés -->
+        <LinearLayout
+            android:id="@+id/purposeBar"
+            android:layout_width="match_parent"
+            android:layout_height="8dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_tag_soft"
+            android:orientation="horizontal">
+
+            <View
+                android:id="@+id/barGiven"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:background="@color/state_success" />
+
+            <View
+                android:id="@+id/barWithdrawn"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="0"
+                android:background="@color/brand_raspberry" />
+
+            <View
+                android:id="@+id/barExpired"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="0"
+                android:background="@color/text_hint" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/purposeLegend"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textAppearance="@style/TextAppearance.Chifaa.Caption"
+            tools:text="Donnés : 14 · Retirés : 3 · Expirés : 0" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

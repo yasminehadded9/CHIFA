@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Aucune connexion en clair (HTTP) : l'API est appelée uniquement en HTTPS (section 6).
+     La confiance dans le certificat du serveur est épinglée dans ApiClient (assets/chifaa_api_cert.pem). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+</network-security-config>

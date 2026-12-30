@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Barre de navigation du bas (espace utilisatrice) : 5 destinations. -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_home"
+        android:icon="@drawable/ic_home"
+        android:title="@string/nav_home" />
+    <item
+        android:id="@+id/nav_companion"
+        android:icon="@drawable/ic_chat"
+        android:title="@string/nav_companion" />
+    <item
+        android:id="@+id/nav_health"
+        android:icon="@drawable/ic_heart"
+        android:title="@string/nav_health" />
+    <item
+        android:id="@+id/nav_directory"
+        android:icon="@drawable/ic_place"
+        android:title="@string/nav_directory" />
+    <item
+        android:id="@+id/nav_me"
+        android:icon="@drawable/ic_person"
+        android:title="@string/nav_me" />
+</menu>
